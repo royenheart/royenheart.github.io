@@ -262,7 +262,8 @@ layout: compress
                 </footer>
               </section>
             </div>
-            <script src="{{ '/ideas/ideas.js' | relative_url }}" defer></script>
+            <!-- Execute immediately after #ideas-app so hanging deferred third-party scripts in head cannot block rendering. -->
+            <script src="{{ '/ideas/ideas.js' | relative_url }}"></script>
           </main>
         </div>
 

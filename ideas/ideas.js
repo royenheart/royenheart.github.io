@@ -1,8 +1,11 @@
 (function () {
   const root = document.getElementById('ideas-app');
-  if (!root) return;
+  if (!root || root.dataset.ideasBound === '1') return;
+  root.dataset.ideasBound = '1';
 
   const state = { items: [], medium: 'all', tags: new Set(), query: '', mode: 'gallery' };
+  let loaded = false;
+  let loading = false;
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, function (m) {
@@ -227,22 +230,33 @@
     });
   });
 
+  const initialTag = new URLSearchParams(location.search).get('tag');
+  if (initialTag) state.tags.add(initialTag);
+
   async function init() {
+    if (loading) return;
+    loading = true;
     const url = root.dataset.catalog || '/ideas/catalog.json';
     try {
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
         state.items = data.items || [];
+        loaded = true;
       }
     } catch (err) {
       state.items = [];
+    } finally {
+      loading = false;
     }
-    const params = new URLSearchParams(location.search);
-    const initialTag = params.get('tag');
-    if (initialTag) state.tags.add(initialTag);
     render();
   }
+
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted && !loaded) {
+      init();
+    }
+  });
 
   init();
 })();
