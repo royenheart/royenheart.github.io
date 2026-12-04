@@ -1,269 +1,190 @@
 ---
-title: "视频插帧与超分：原理、AMD 异构栈与 Windows 协同推理实践"
+title: "面向消费级 AMD AI PC 的视频增强 GPU+NPU 异构协同推理技术报告"
 date: 2026-07-11 14:50 +0800
 categories: [AI]
 tags: [插帧, 超分, NPU]
 ---
 
-> 最近在尝试 AI 动画生成，但主流剪辑软件内置的超分与插帧功能大多需要付费会员。手头恰好有一台搭载 AMD Ryzen 7 8845H 的 ThinkBook 14+，配备了 Radeon 780M 核显、Ryzen AI NPU 以及 14 GB 共享内存。由于常见的开源视频增强工具尚未原生支持 NPU 加速，我萌生了编写一套 **GPU + NPU 异构协同推理框架**的想法，借此压榨异构硬件潜力、加速视频增强流水线。
+> **摘要（Abstract）**：本文报告在消费级统一内存 APU 平台（AMD Ryzen 7 8845H，集成 RDNA3 Radeon 780M 核显与 XDNA1 `NPU Phoenix`，可用共享内存约 `13.9 GB`）上构建并评估视频增强异构协同推理原型系统 `video4x` 的架构设计与实证结果。系统面向 Windows + Ryzen AI 运行时，针对视频插帧（RIFE v4.26）与视频超分（Real-ESRGAN）的算子与访存不对称性实施子图级异构拆分，将规整密集卷积卸载至 VitisAI NPU，将不规则网格重采样与空间上采样保留于 DirectML iGPU。针对初版部署中 `VitisAIExecutionProvider` 面对 FP32 计算图发生静默 CPU 回退的典型失效模式，本文引入基于 AMD Quark 的对称二次幂 **XINT8 静态量化**（`NonOverflow` 低内存校准）、独立子进程与正式会话双阶段 `xrt-smi` 硬件提交核验、强指纹磁盘编译缓存及 DXCore + 原生 PDH 低开销遥测。在 `RealESRGAN_x2plus`（$256\times 256$ 固定 Tile，主干 347 层卷积）基准上的实测表明：主干模型体积由 `66.6 MB` 压缩至 `17.9 MB`（`3.72×`），单 Tile 主干延迟由静默回退态的 `1,479.4 ms` 降至 `116.9–118.4 ms`（提速 **`12.5×–12.6×`**，较 780M DirectML FP32 基线 `154.7 ms` 提速 **`1.31×`**），端到端协同延迟稳定在 `150.0 ms/tile`（合成测试图对比 DML FP32 `PSNR = 29.45 dB`）；磁盘缓存将启动开销由首次编译 `334.03 s` 降至 `3.59–3.64 s`（**`92×`**）；稳态下实现 **80.7%–100.0% 进程级 NPU** 与 **15.5%–24.6% iGPU** 真实并发占用（`xrt-smi` 报告 4/5 Columns 活跃、`562 MB` 共享内存、`544 GOPS`），遥测主线程读取耗时低于 `30 μs`。
 >
-> **2026.07.12 更新**：遗憾的是，目前 Windows 与 WSL 环境下的底层原生支持与算子生态仍不够完善，实际端到端加速效果尚不尽如人意，但整个拆分与调优过程依然极具工程参考价值。
+> *说明：相关原型实现为私有实验仓库，本报告聚焦系统机制、定量实验数据与消费级 AI PC 异构部署范式，于 2026-11-25 完成量化卸载修复与全量硬件复测修订。*
 
-## 1. 视频插帧与超分基础
+![图 1：RealESRGAN_x2plus 单 Tile 延迟拆解与磁盘编译缓存加速](/assets/img/posts/video4x/fig1_sr_latency_breakdown.svg)
+_图 1：`RealESRGAN_x2plus`（$256\times 256$）在 AMD Ryzen 7 8845H 上的核心性能对比。(a) 启用 Quark XINT8 量化与硬件提交核验后，NPU 主干延迟较静默回退态降低 $12.6\times$，并超越 780M DirectML FP32 基线；(b) 持久化编译缓存将冷启动耗时由 $334.03\text{ s}$ 压缩至 $3.62\text{ s}$（$92\times$）。_
 
-### 1.1 问题定义与流水线编排
+---
 
-**视频插帧（Video Frame Interpolation, VFI）** 的核心目标是：给定相邻视频帧 $I_0$ 与 $I_1$，合成任意中间时刻 $t \in (0,1)$ 的过渡帧 $I_t$，从而加密时间轴采样、提升画面运动连贯性。从数学形式上看，模型旨在学习以下非线性映射：
+## 1. 引言（Introduction）
 
-$$
-f_\theta: (I_0, I_1, t) \mapsto I_t
-$$
+现代端侧视频增强通常由**视频插帧（Video Frame Interpolation, VFI）**与**视频超分辨率（Video Super-Resolution, SR）**两类计算密集型算子串联组成：给定相邻帧 $(I_0, I_1)$ 与目标时刻 $t \in (0, 1)$，插帧网络学习时间域非线性映射 $f_\theta: (I_0, I_1, t) \mapsto I_t$ 以提升运动连贯性；超分网络则学习空间域高频重建映射 $g_\phi: I_{LR} \mapsto I_{HR}$ 以恢复退化细节。两者串联时存在明确的算力-显存权衡：先插帧后超分（$\text{VFI} \rightarrow \text{SR}$）在低分辨率空间约束了光流估计的显存峰值，但使超分帧数翻倍；先超分后插帧（$\text{SR} \rightarrow \text{VFI}$）则在高分辨率下提供更精细的运动边界，但导致光流金字塔带宽需求成倍增长。
 
-其中 $t = 0.5$ 对应最常见的“两帧之间插一帧”（即倍帧）场景；而支持任意连续 $t$ 的模型则可实现更高倍率的时间重采样或丝滑的可变慢动作。典型应用场景包括：
+随着集成 CPU、iGPU 与专用神经网络处理器（NPU）的统一内存 APU 在消费级 AI PC 中普及，仅依赖单一加速器执行整条视频增强管线会造成显著的硬件资源闲置与访存瓶颈。然而，在 Windows + AMD XDNA1（Phoenix / Hawk Point）生态下实现真实有效的 GPU + NPU 异构协同面临三项核心系统约束：
 
-- **影视与动画帧率提升**：将传统的 24/30 fps 视频平滑提升至 48/60 fps 甚至更高帧率。
-- **体育转播与安防监控**：基于常规采集帧率生成高时间分辨率的慢动作回放。
-- **实时流媒体丢帧补偿**：在网络抖动或采集掉帧时实时合成缺失画面，改善观看体验。
-- **静态图像序列过渡**：在近重复照片之间生成自然的“伪视频”平滑过渡效果。
+1. **静态编译与动态访存的结构冲突**：XDNA1 空间数据流阵列强依赖静态张量形状与整型数据通路，而 VFI 中的双向光流重采样（`GridSample` / Warp）与 SR 中的任意分辨率整帧处理天然包含不规则随机访存或变长输入。
+2. **框架级 EP 状态与硬件执行的静默解耦**：ONNX Runtime（ORT）在将未量化 FP32 模型挂载至 `VitisAIExecutionProvider` 时，会话构造仍报告成功且首位 Provider 仍为 VitisAI，但图分区器在内部将全部算子静默回退至 CPU，导致耗时恶化且 NPU 零负载。
+3. **离线编译摊销、内存工作集与监控侵入性**：深层残差网络面向 XDNA1 的离线编译耗时长达数分钟，且长视频超分在统一内存平台极易触发内存峰值溢出，高频子进程监控亦会反向干扰推理吞吐。
 
-**视频超分辨率（Video Super-Resolution, SR）** 的核心目标则是：从低分辨率帧 $I_{LR}$ 中恢复出具备丰富高频细节的高分辨率帧 $I_{HR}$。与仅关注空间域重建的单图超分（SISR）不同，视频超分还必须应对视频压缩伪影、传感器噪声以及至关重要的**帧间时序一致性**（即同一物体纹理在相邻帧之间不能出现抖动或闪烁）。常见的空间放大倍率为 $\times 2$ 或 $\times 4$，且二次元动漫内容通常需要针对线条与色块特化训练的专用权重。
+针对上述问题，本文在 Ryzen 7 8845H 平台上设计并实证了 `video4x` 异构协同推理原型，核心贡献归纳如下：
 
-在实际工程落地中，往往需要将插帧与超分串联成完整的视频增强流水线。根据两者的先后顺序，存在两种典型的架构权衡：
+- **微架构亲和的子图拆分与精度边界划分**：对 Practical-RIFE v4.26 与 Real-ESRGAN 实施算子级子图切分，在 RIFE 后段实施 `Conv`/`ConvTranspose` 选择性量化以保护光流坐标精度，在 Real-ESRGAN 主干实施 Quark 对称二次幂 XINT8 静态量化（`NonOverflow` 低内存校准）并将上采样与偶相位分块重建保留于 DirectML iGPU。
+- **Fail-Closed 硬件提交核验与强指纹缓存体系**：以独立子进程探针与正式会话首次推理的 `xrt-smi` AIE 提交/完成增量作为准入判据，结合运行期禁用回退与覆盖模型外部权重、设备家族及驱动版本的强指纹磁盘缓存，消除静默 CPU 回退并实现秒级复载。
+- **端到端系统实证与非侵入式遥测分析**：在真实 Windows 11 主机上系统量化了从 NPU 基础通路、共享内存尺度、算子量化覆盖率到端到端异构吞吐的全链路指标，并基于 DXCore + 原生 PDH 英文计数器验证了低于 `30 μs` 采样的真实 GPU + NPU 并发负载。
 
-- **先插帧再超分（VFI $\rightarrow$ SR）**：中间帧在低分辨率空间生成，光流估计与运动补偿的算力及显存峰值相对可控；但后续超分模块需要处理的帧数翻倍，整体吞吐受限于超分耗时。
-- **先超分再插帧（SR $\rightarrow$ VFI）**：超分仅需处理原始低帧率序列，且后续运动估计在高分辨率画面上进行，有助于捕捉更精细的运动边界；但高分辨率特征图会导致插帧阶段的显存占用与内存带宽压力成倍攀升。
+---
 
-### 1.2 系统负载特征对比
+## 2. 异构软硬件栈与负载映射分析
 
-从底层计算机体系结构与异构调度的视角来看，视频插帧与视频超分展现出截然不同的计算与访存特征：
+### 2.1 AMD 异构计算栈分层
 
-| 评估维度 | 视频插帧 (VFI) | 视频超分 (SR) |
-| :--- | :--- | :--- |
-| **输入形态** | 成对（或多帧滑动窗口）输入，强时序依赖 | 单帧独立输入为主（视频 SR 可引入时序对齐模块） |
-| **核心算子形态** | 多尺度光流/运动估计 + 双线性网格重采样 (Warp) + 掩码融合 | 深层规则卷积 / RRDB 残差特征提取 + 像素重排/插值上采样 |
-| **访存特征** | 高分辨率特征图频繁读写；`grid_sample` / Warp 带来不规则随机访存 | 卷积访存高度规则，但中间特征通道深；Tile 切分需处理边界重叠 |
-| **张量形状约束** | 金字塔下采样要求宽高对齐至 32 或 64 的整数倍 | 部署至编译型 NPU 时通常要求固定 Tile 尺寸（如 $256^2$、$512^2$） |
-| **并行与拆分粒度** | 帧对间流水线并行；前后端子图可跨 Execution Provider (EP) 拆分 | 帧内空间 Tile 数据并行；主干特征提取 (`body`) 与上采样 (`upsample`) 可跨 EP 拆分 |
-| **画质敏感点** | 遮挡区域鬼影、大位移模糊、细小结构闪烁 | 虚假幻觉纹理、边缘振铃效应、压缩块效应放大 |
-| **典型系统瓶颈** | 内存带宽受限 + 不规则采样导致的缓存未命中 | 峰值浮点/整型算力受限 + 深层激活值的显存占用 |
+AMD 面向不同计算形态构建了三条软件部署路径（图 2）：数据中心侧以 Linux + [ROCm](https://www.amd.com/en/products/software/rocm.html) / [MIGraphX](https://github.com/ROCm/AMDMIGraphX) 驱动 [CDNA](https://www.amd.com/en/technologies/cdna.html) 加速卡；嵌入式侧以 [Vitis-AI](https://github.com/xilinx/vitis-ai) 与 [mlir-aie](https://github.com/xilinx/mlir-aie) 面向 Versal AI Engine 进行底层数据流编程；消费级 Windows AI PC（如 Ryzen 7 8845H）则以 ONNX Runtime 为统一调度枢纽，向下并行挂载驱动 RDNA3 核显的 **DirectML EP** 与驱动 [AMD XDNA](https://www.amd.com/en/technologies/xdna.html) NPU 的 **VitisAI EP**，并配合 [AMD Quark](https://quark.docs.amd.com/) 完成面向 [Ryzen AI NPU](https://doi.org/10.1109/mm.2024.3423692) 的静态量化。
 
-结合上述特征，在进行 GPU + NPU 异构映射时需要重点考量以下四个工程维度：
+![图 2：AMD 异构软件栈三条部署路径](https://img.royenheart.com/2026/07/12/9edc23cb.jpg)
+_图 2：AMD 跨平台异构软件栈分层与三条部署路径，本文聚焦 Windows AI PC 下 ONNX Runtime 并行调度 DirectML EP（iGPU）与 VitisAI EP（XDNA1 NPU）的协同路径。_
 
-1. **运动估计与深度特征提取**：此类模块主要由规则卷积构成，算术强度（Arithmetic Intensity）高，天然契合高吞吐矩阵/向量加速器；但由于编译型 NPU 强依赖静态张量形状（Static Shape）进行离线图编译，若输入视频分辨率多变，直接部署会面临频繁重编译或大面积 Padding 的开销。
-2. **空间重采样（Warp / `grid_sample`）**：本质属于典型的 Gather 型随机访存操作，空间局部性差、缓存命中率低。GPU 凭借专用纹理采样单元（Texture Units）和高带宽缓存体系能够高效应对，而采用静态数据流架构的 NPU 处理此类不规则算子往往得不偿失，甚至会触发频繁的主机端回退（Fallback）。
-3. **视频编解码与色彩空间转换**：视频流的解复用、解码、YUV/RGB 色彩转换及重编码应尽量卸载至 CPU 多线程或专用媒体硬件引擎（如 AMD AMF），避免挤占推理加速器的计算与带宽资源。
-4. **时间局部性与流水线并发模式**：插帧必须严格沿时间轴按帧对推进（或维护多帧滑动窗口），因此其异构协同主要体现为**跨帧对的阶段流水线重叠（Pipeline Overlapping）**；而单帧超分的各个空间切片（Tile）彼此独立，更容易在单帧内部或相邻帧之间通过 **Tile 级任务队列**实现 GPU 与 NPU 的协同并行。
+### 2.2 算子微架构亲和性与 EP 工程约束
 
-### 1.3 视频插帧核心原理
+视频插帧（以 [Super SloMo](https://openaccess.thecvf.com/content_cvpr_2018/html/Jiang_Super_SloMo_High_CVPR_2018_paper.html)、[DAIN](https://openaccess.thecvf.com/content_CVPR_2019/html/Bao_Depth-Aware_Video_Frame_Interpolation_CVPR_2019_paper.html)、[Softmax Splatting](https://openaccess.thecvf.com/content_CVPR_2020/html/Niklaus_Softmax_Splatting_for_Video_Frame_Interpolation_CVPR_2020_paper.html)、[FILM](https://arxiv.org/abs/2202.04901) 及实时基座 [RIFE](https://doi.org/10.1007/978-3-031-19781-9_36) 为代表）与视频超分（沿 [SRCNN](https://mmlab.ie.cuhk.edu.hk/projects/SRCNN.html) $\rightarrow$ [ESRGAN](https://openaccess.thecvf.com/content_ECCVW_2018/papers/11133/Wang_ESRGAN_Enhanced_Super-Resolution_Generative_Adversarial_Networks_ECCVW_2018_paper.pdf) $\rightarrow$ [Real-ESRGAN](https://doi.org/10.1109/ICCVW54120.2021.00217) 演进，社区常见部署栈包括 [Video2X](https://github.com/k4yt3x/video2x)、[ncnn](https://github.com/tencent/NCNN)、[rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan) 与 [Flowframes](https://github.com/n00mkrad/flowframes)）在底层呈现显著不同的计算-访存特征。表 1 从硬件微架构与运行期约束出发，建立了算子特征到 Windows 双 EP 的映射准则。
 
-在深度学习普及之前，传统视频插帧主要依赖经典变分光流法（Optical Flow）估计像素级运动矢量，再沿流场进行前向或反向重采样。经典光流将“亮度恒定假设”与“空间平滑先验”建模为能量最小化优化问题，优势在于数学可解释性强，但在剧烈运动（大位移）、物体遮挡以及弱纹理区域极易出现流场破碎与撕裂伪影。
+| 评估维度 | DirectML EP（Radeon 780M, RDNA3） | VitisAI EP（Ryzen AI NPU, XDNA1） | 异构算子映射策略 |
+| :--- | :--- | :--- | :--- |
+| **执行微架构** | 通用 SIMT 图形/计算阵列 + 专用纹理采样单元 | 静态空间数据流 AI Engine 阵列（4×4 / 5 列） | 规则高算术强度卷积映射至 NPU；随机采样留存 GPU |
+| **张量形状约束** | 原生支持动态 Shape 与运行时分辨率切换 | 强依赖固定静态 Shape，离线编译绑定尺寸 | RIFE 预设 `736×1280` / `1088×1920`；SR 采用固定 Tile |
+| **数值精度通路** | FP32 / FP16 原生高效执行 | XDNA1 CNN 高效卸载依赖对称二次幂 XINT8 QDQ | 坐标/光流/上采样保留 FP32；密集卷积主干量化为 XINT8 |
+| **典型瓶颈算子** | 深层 RRDB 卷积易抢占整机显存与图形带宽 | `GridSample`/Warp 及未量化 FP32 子图易触发回退 | 按计算图天然边界切分子图，以硬件契约隔离回退风险 |
+| **共享内存机制** | 支持 D3D12 资源与 ORT `IOBinding` | 物理共享 APU 统一内存，跨 EP 需管理锁页槽位 | 结合锁页 `OrtValue` 槽位与逐帧流式 I/O 约束带宽与内存 |
 
-深度学习方法并未抛弃光流这一物理先验，而是将“[运动估计](https://openaccess.thecvf.com/content_cvpr_2018/html/Jiang_Super_SloMo_High_CVPR_2018_paper.html) $\rightarrow$ [深度感知/软溅射重采样 (Warp)](https://openaccess.thecvf.com/content_CVPR_2019/html/Bao_Depth-Aware_Video_Frame_Interpolation_CVPR_2019_paper.html) $\rightarrow$ [残差融合](https://openaccess.thecvf.com/content_CVPR_2020/html/Niklaus_Softmax_Splatting_for_Video_Frame_Interpolation_CVPR_2020_paper.html)”全链路逐步替换为可端到端训练的神经网络模块，并在大规模视频数据集上直接以真实中间帧作为监督信号。典型的深度插帧管线可概括为三个核心阶段：
+---
 
-1. **双向/中间运动估计**：预测 $I_0 \leftrightarrow I_1$ 的双向光流，或直接回归从目标时刻 $t$ 指向前后帧的中间光流（Intermediate Flow）。
-2. **运动补偿（Backward/Forward Warping）**：利用预测流场对输入帧或深度特征图进行网格重采样，将其对齐至中间时刻 $t$。
-3. **遮挡感知融合与残差合成**：通过预测融合掩码（Mask）与上下文特征，消除遮挡引起的重影与多源冲突，输出最终插值帧 $I_t$。
+## 3. 异构协同推理架构（Heterogeneous Co-Inference Architecture）
 
-在众多开源方案中，**[RIFE（Real-Time Intermediate Flow Estimation）](https://arxiv.org/abs/2011.06294)**（[ECCV 2022](https://doi.org/10.1007/978-3-031-19781-9_36)）凭借出色的速度与质量平衡成为实时工程部署的首选（相比之下，针对极大位移场景优化的 [FILM](https://arxiv.org/abs/2202.04901) 计算开销更大）。RIFE 提出了由粗到细的 **IFNet（Intermediate Flow Network）** 架构，绕过了传统“先求双向光流再做流场反转”的繁琐步骤，直接端到端估计中间光流与融合掩码。在训练阶段，RIFE 引入了特权蒸馏机制（Privileged Distillation）：教师网络（Teacher）可额外访问真实的中间帧 $I_t$ 以生成高质量的中间流监督信号；学生网络（Student）仅以 $(I_0, I_1, t)$ 为输入，在训练中对齐教师输出，而在实际推理部署时仅需运行轻量化学生网络。得益于全卷积无复杂自定义算子的结构设计，RIFE 成为诸如 [rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan) 等高性能推理工具的默认基座模型。
+### 3.1 总体数据流与编排原则
 
-### 1.4 视频超分核心原理
+原型系统 `video4x` 基于 Ryzen AI Software 1.7.1（定制版 `onnxruntime-vitisai` + `DmlExecutionProvider`）与 [AMD Quark](https://quark.docs.amd.com/) 离线量化流水线构建，支持 VFI 与 SR 独立执行或任意顺序串联（图 3）。系统架构遵循三项原则：第一，编解码与像素格式转换交由 CPU 流式管线，并在内存压力最高的超分环节实施 $O(1)$ 单帧工作集流式编解码与临时文件原子提交，防止长视频内存膨胀；第二，依据网络拓扑稳定性实施差异化硬件契约——RIFE 后段因夹杂多轮采样采用**柔性降级契约**，Real-ESRGAN 主干因结构高度规整采用**严格 Fail-Closed 硬件契约**；第三，探测阶段与正式推理会话共享统一编译规格（规范化缓存路径、覆盖 ONNX 外部权重与驱动版本的强指纹及基于 PCI 设备 ID 识别的 APU 目标配置），消除重复离线编译。
 
-深度学习超分辨率的演进经历了从浅层重建到感知生成对抗的跨越：
+![图 3：video4x GPU+NPU 协同推理数据流](https://img.royenheart.com/2026/07/12/7f46c38b.jpg)
+_图 3：`video4x` 端到端异构协同推理数据流，展示视频流经预处理后在 DirectML GPU 与 VitisAI NPU 之间的阶段分工与统一内存交互。_
 
-- **[SRCNN](https://mmlab.ie.cuhk.edu.hk/projects/SRCNN.html)**：作为深度学习超分的开山之作，将传统稀疏编码超分的“图像块特征提取—非线性映射—高分重建”三阶段理论完全等价映射为三层卷积神经网络，首次验证了端到端学习 $LR \rightarrow HR$ 映射的优越性。
-- **[ESRGAN](https://openaccess.thecvf.com/content_ECCVW_2018/papers/11133/Wang_ESRGAN_Enhanced_Super-Resolution_Generative_Adversarial_Networks_ECCVW_2018_paper.pdf) 与 [Real-ESRGAN](https://openaccess.thecvf.com/content/ICCV2021W/RealAI/html/Wang_Real-ESRGAN_Training_Real-World_Blind_Super-Resolution_With_Pure_Synthetic_Data_ICCVW_2021_paper.html)**：早期超分模型大多在“理想双三次下采样（Bicubic Downsampling）”生成的合成数据对上训练，一旦面对真实世界中历经复杂退化的视频或图片，极易产生涂抹感或刺眼的伪影。[Real-ESRGAN](https://doi.org/10.1109/ICCVW54120.2021.00217) 的核心突破在于提出了**高阶退化建模（High-Order Degradation Modeling）**——在训练阶段通过多轮随机组合模糊、非对称噪声、缩放与 JPEG/视频重压缩操作，逼真模拟真实世界的复杂低清退化过程；其生成器沿用了 ESRGAN 强大的 **RRDB（Residual-in-Residual Dense Block）** 主干网络，并针对自然影像与二次元动漫分别开源了专用权重（详见 [Real-ESRGAN 官方仓库](https://github.com/xinntao/real-esrgan)）。
+### 3.2 视频插帧协同方案：RIFE v4.26 两阶段拆分与调度
 
-在工程推理落地上，Real-ESRGAN 的核心痛点在于**高分辨率显存爆炸与边界拼接**：当输入为 1080p 甚至 4K 视频帧时，深层 RRDB 特征图无法整图放入有限的显存或 NPU 片上缓存，必须采用 **Tile（分块推理）** 策略——将大图切分为固定大小的子块逐一推理后再拼接还原；同时为消除分块边界处的卷积截断伪影，相邻 Tile 之间必须保留一定宽度的重叠区（Overlap Padding），并在拼接时进行羽化或裁剪。
-
-### 1.5 常见工程部署栈与开源生态
-
-将 PyTorch / TensorFlow 中的算法原型转化为可分发的终端生产力工具，通常遵循三步工程链路：
-
-1. **计算图导出与图优化**：将动态图固化并导出为 ONNX、ncnn `param/bin` 或 TensorRT Engine 等中间表示，完成算子融合与常量折叠。
-2. **跨平台推理运行时（Runtime）**：调用 [ncnn](https://github.com/tencent/NCNN)、ONNX Runtime (ORT)、DirectML 或 Vulkan Compute 等底层执行引擎。
-3. **多媒体全链路编排**：构建“视频硬件解码 $\rightarrow$ 色彩转换与 Padding 预处理 $\rightarrow$ 异步推理队列 $\rightarrow$ 裁剪融合后处理 $\rightarrow$ 硬件重编码”的高吞吐流水线。
-
-目前社区中主流的相关开源工程如下表所示：
-
-| 开源项目 | 核心定位与技术特点 |
-| :--- | :--- |
-| **[Video2X](https://github.com/k4yt3x/video2x)** | 集成了多种超分与插帧后端的统一视频增强框架，提供现代 C++/Qt6 界面与容器化部署 |
-| **[ncnn](https://github.com/tencent/NCNN)** | 腾讯开源的针对移动端与跨平台深度优化的高性能神经网络推理框架，无第三方依赖，原生支持 Vulkan GPU 加速 |
-| **[rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan)** | 基于 [ncnn](https://github.com/tencent/NCNN) 与 Vulkan 实现的跨平台 RIFE 实时视频插帧工具 |
-| **[Real-ESRGAN](https://github.com/xinntao/real-esrgan)** | 官方训练与推理仓库，包含基础 PyTorch 脚本与 [Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) 可执行实现 |
-| **[Flowframes](https://github.com/n00mkrad/flowframes)** | 面向 Windows 用户的易用型插帧 GUI 工具，内部封装了 RIFE、DAIN 等多种 NCNN/CUDA 实现 |
-
-## 2. AMD 异构软硬件软件栈
-
-### 2.1 完整架构分层与三条部署路径
-
-理解 AMD 平台的异构协同能力，首先需要梳理其从底层微架构到上层推理框架的完整软硬件映射关系：
-
-- **自顶向下分层链路**：`上层应用 (Application)` $\rightarrow$ `深度学习框架 (PyTorch / ONNX)` $\rightarrow$ `推理引擎 (ONNX Runtime / MIGraphX)` $\rightarrow$ `平台抽象与执行提供者 (Execution Providers)` $\rightarrow$ `算子与图编译库` $\rightarrow$ `内核驱动 (Driver)` $\rightarrow$ `异构硬件单元 (Zen CPU / RDNA iGPU·dGPU / CDNA Instinct / XDNA NPU / Versal AIE)`。
-
-针对不同形态的计算平台，AMD 提供了三条差异化的软件部署路径：
-
-![三条部署](https://img.royenheart.com/2026/07/12/9edc23cb.jpg)
-
-1. **Linux + [ROCm](https://www.amd.com/en/products/software/rocm.html)（数据中心与工作站）**：通过 PyTorch 或 ONNX Runtime 对接 HIP、[MIGraphX](https://github.com/ROCm/AMDMIGraphX) 与 ROCm EP，驱动基于 [CDNA 架构](https://www.amd.com/en/technologies/cdna.html) 的 Instinct 加速卡及部分 RDNA 显卡。
-2. **Windows AI PC（消费级轻薄本与工作站，如 Ryzen 8845H）**：以 ONNX Runtime 为核心调度枢纽，向上承接业务管线，向下同时挂载 **DirectML EP**（驱动 RDNA3 架构 Radeon 780M 核显）与 **VitisAI EP**（驱动基于 [AMD XDNA 架构](https://www.amd.com/en/technologies/xdna.html) 的 [Ryzen AI NPU](https://doi.org/10.1109/mm.2024.3423692)）。
-3. **Adaptive / Embedded（自适应与嵌入式计算）**：基于 [Vitis AI](https://github.com/xilinx/vitis-ai) 与 [mlir-aie](https://github.com/xilinx/mlir-aie) 编译工具链，直接面向 Versal AI Engine 进行底层数据流编程。
-
-相关核心开源组件与官方文档入口汇总如下：
-
-| 组件名称 | 核心职责与生态定位 |
-| :--- | :--- |
-| **[ROCm](https://www.amd.com/en/products/software/rocm.html)** | AMD 面向数据中心与 Radeon GPU 的开源异构计算软件栈总集 |
-| **[MIGraphX](https://github.com/ROCm/AMDMIGraphX)** | AMD 官方图优化与高性能推理编译器，可独立或作为 ORT 后端运行 ONNX 模型 |
-| **[Vitis-AI](https://github.com/xilinx/vitis-ai)** | 面向 AMD XDNA NPU、自适应 SoC 与 Alveo 加速卡的 AI 推理开发栈与示例库 |
-| **[mlir-aie](https://github.com/xilinx/mlir-aie)** | 基于 MLIR 的 AI Engine 底层编译基础设施，提供贴近硬件的 Python/C++ 编程接口 |
-| **[AMD Quark](https://quark.docs.amd.com/)** | AMD 新一代跨平台模型量化工具包，原生支持 PyTorch 与 ONNX 的 INT8/BF16/FP8 等量化校准并对接 [Ryzen AI NPU](https://quark.docs.amd.com/latest/supported_accelerators/ryzenai/index.html) |
-
-### 2.2 Windows AI PC 下两类 EP 的工程特性对比
-
-在搭载 Ryzen 7 8845H 的 Windows 环境中，通过 ONNX Runtime 调度 DirectML EP（iGPU）与 Vitis AI EP（NPU）时，两者在工程约束上存在显著互补与差异：
-
-| 对比维度 | DirectML EP (Radeon 780M iGPU) | Vitis AI EP (Ryzen AI NPU) |
-| :--- | :--- | :--- |
-| **底层硬件架构** | RDNA3 图形与计算架构 | [AMD XDNA](https://www.amd.com/en/technologies/xdna.html) 空间数据流架构（AI Engine 阵列） |
-| **动态 Shape 支持** | **良好**：原生支持运行时变长输入与动态分辨率切换 | **极受限**：强依赖静态固定张量形状（Static Shape），需提前针对固定尺寸编译与量化 |
-| **算子覆盖率与兼容性** | **极高**：覆盖绝大多数 PyTorch 导出的标准 ONNX 算子及 `GridSample`/Warp | **有限**：专为规整的 `Conv2d`、矩阵乘与逐元素算子加速设计，复杂控制流或特殊采样需回退 |
-| **共享内存与零拷贝** | **支持**：可通过 D3D12 资源绑定与 ORT `IOBinding` 减少主机内存往返拷贝 | **支持但有约束**：虽物理上共享 APU 统一内存，但跨 EP 传递时需显式管理 Pinned Memory 槽位 |
-
-## 3. Windows 异构协同推理实践：`video4x`
-
-为验证上述异构设计，我在个人工程实验包 `video4x`（位于仓库 `apps/video4xinterpolation` 目录下）中实现了一套面向 **Windows + Ryzen AI 软件栈**的协同推理管线。该项目的核心目标是将 **[RIFE](https://arxiv.org/abs/2011.06294) 视频插帧**与 **[Real-ESRGAN](https://github.com/xinntao/real-esrgan) 视频超分**封装为既可独立运行、又可串联编排的算子，默认利用 **GPU（DirectML）+ NPU（VitisAI）** 协同加速。
-
-默认运行环境基于 Ryzen AI Software 构建的 Conda 环境 `ryzen-ai-1.7.1`（预装 VitisAI EP、DirectML EP 及定制版 ONNX Runtime），并通过离线导出与 [AMD Quark](https://quark.docs.amd.com/) 量化脚本将公开的 PyTorch 权重转换为适配异构拆分的 ONNX 模型组。
-
-### 3.1 总体架构与模块划分
-
-`video4x` 的端到端数据流与子图拆分架构如下图所示：
-
-![video4x GPU+NPU 协同推理数据流](https://img.royenheart.com/2026/07/12/7f46c38b.jpg)
-
-整个系统在架构设计上包含三大核心机制：
-
-- **`EnhancePipeline` 灵活串联机制**：支持“先插帧后超分”（`Interpolate (RIFE) -> temp.mp4 -> Superresolve (Real-ESRGAN)`）或“先超分后插帧”（`Superresolve (Real-ESRGAN) -> temp.mp4 -> Interpolate (RIFE)`）两种流水线模式。
-- **RIFE 阶段拆分流水线（基于 Practical-RIFE v4.26）**：将插帧网络拆分为前段 **Stage A**（编码器与早期 `block01`，运行于 DirectML GPU，向主机输出中间光流 `flow`、掩码 `mask` 与特征 `feat`）与后段 **Stage B**（后续细化 `block234` 与合成，优先运行于 VitisAI NPU，遇到编译或运行异常时支持平滑回退至 DirectML GPU）。
-- **Real-ESRGAN 算子拆分流水线**：采用固定尺寸（$256 \times 256$ 或 $512 \times 512$）的重叠切片（Tile），将计算极其密集的残差主干 **`body.onnx`（RRDB）** 强制绑定至 VitisAI NPU 执行，而将涉及空间尺寸放大的 **`upsample.onnx`** 交由 DirectML GPU 完成，最后在主机侧完成高分辨率切片的羽化融合与拼接。
-
-代码仓库的分层模块职责对应如下：
-
-| 架构层次 | 核心代码模块 | 主要工程职责 |
-| :--- | :--- | :--- |
-| **任务编排层** | `video4x.job.pipeline` | 实现 `EnhancePipeline`，负责视频解码、临时文件管理与多算子串联调度 |
-| **插帧算子层** | `ops.interpolate` $\rightarrow$ `RifeInferenceEngine` | 负责 $2\times$ 插帧调度、32 倍数对齐 Padding 与固定分辨率档位绑定 |
-| **超分算子层** | `ops.superresolve` | 负责重叠 Tile 切分与羽化拼接、模型导出管理及超分 Backend 调度 |
-| **运行时底座** | `runtime.backends`、`session`、`_ep_probe` | 封装 Execution Provider 可用性探测、子进程安全验证、Session 创建与注册表 |
-| **模型量化层** | `quant.quark_quant` | 调用 [AMD Quark](https://quark.docs.amd.com/) 与 ORT 量化工具生成适配 NPU 的静态量化 ONNX 模型 |
-
-### 3.2 视频插帧实现：RIFE v4.26 协同流水线
-
-#### 3.2.1 子图拆分导出与固定档位对齐
-
-在模型导出阶段，我们基于 Practical-RIFE v4.26 权重将计算图沿深度方向切分为两个独立的 ONNX 子图：
-
-- **Stage A (`rife_stage_encode_block01.onnx`)**：涵盖输入帧特征编码器与前两个 IFBlock（`block0`、`block1`），负责估算粗粒度光流、融合掩码、上下文特征以及初步重采样（Warp）后的图像张量。
-- **Stage B (`rife_stage_block234.onnx`)**：涵盖后续细化模块（`block2`、`block3`、`block4`）与最终融合层，负责精细化修正流场与掩码并输出合成帧。
-
-为兼顾 NPU 对静态形状的要求与主流视频分辨率，导出脚本针对 720p 与 1080p 预先做 32 倍数向上对齐，生成 **`736x1280`** 与 **`1088x1920`** 两档固定输入形状的 ONNX 模型，存放于 `models/onnx/fixed/<HxW>/` 目录。在推理启动前，框架会自动将输入帧 Padding 至 32 的整数倍，并匹配绑定最接近的固定档位模型。
-
-#### 3.2.2 `SplitPipelineBackend` 协同执行与回退机制
-
-Windows 环境下插帧后端 `SplitPipelineBackend` 的完整执行逻辑如下图所示：
-
-![RIFE split-pipeline 在 Windows 上的流程](https://img.royenheart.com/2026/07/12/3f2906f3.jpg)
-
-**1. 初始化与子进程安全探测阶段**
-
-- **环境探测**：调用 `probe_execution_providers()` 检测当前系统中 DirectML 与 VitisAI EP 的可用状态。
-- **硬件偏好链配置**：根据两阶段算子特性，分别设定不同的执行提供者回退链（`->` 代表降级顺序）：
-
-| 推理阶段 | EP 偏好与回退顺序 | 核心设计考量 |
-| :--- | :--- | :--- |
-| **Stage A** | `DirectML` $\rightarrow$ `CPU` | 包含多尺度特征编码与早期 Warp 准备，算子形态更契合 GPU 通用计算与纹理采样 |
-| **Stage B** | `VitisAI` $\rightarrow$ `DirectML` $\rightarrow$ `CPU` | 后段卷积结构相对规整稠密，优先卸载至 NPU 分担负载；若编译/执行失败则平滑降级至 GPU |
-
-- **量化模型优选与子进程隔离 Probe**：对于 Stage B，若检测到经 [AMD Quark](https://quark.docs.amd.com/) 或 ORT 静态量化生成的 `rife_stage_block234_quant.onnx`，则优先纳入候选列表，否则使用浮点模型。由于底层 VitisAI 驱动在遇到不支持的算子或编译异常时可能直接触发 C++ 层崩溃（Crash），框架会对每个候选模型启动独立的**子进程 VitisAI Probe** 进行试运行验证；若全部候选模型均探测失败，则自动从偏好链中剔除 `vitisai`，回退至 DirectML/CPU 执行，并将具体失败原因记录至 `fallback_reason` 统计字段以便排查。
-- **会话实例化**：验证通过后，在同一主进程内分别创建 Stage A 与 Stage B 两个独立的 `OrtSession` 实例。
-
-**2. 逐帧协同推理阶段**
-
-对于每一对已完成 32 倍数对齐并绑定固定档位的相邻帧 $I_0, I_1$ 及目标时刻 $t$（默认为 $0.5$，扩展为与画面同高宽的 `timestep` 张量）：
-
-1. **Stage A 前向计算（DirectML GPU）**：执行 IFNet 前段推理，初步估计双向中间流并完成第一轮特征重采样，输出四类核心中间张量：
-   - `flow`：指向前后两帧的中间光流场；
-   - `mask`：未归一化的融合权重 Logits；
-   - `feat` / `f0` / `f1`：供后续细化模块使用的多尺度上下文特征；
-   - `warped_img0` / `warped_img1`：基于粗光流初步重采样对齐后的前后帧。
-2. **主机侧张量组装（Host Feed）**：将 Stage A 产出的中间张量与原始输入 `img0`、`img1`、`timestep` 在主机内存缓冲区中打包整合，作为 Stage B 的输入字典。
-3. **Stage B 细化与融合（VitisAI NPU 优先）**：执行 IFNet 后段细化，残差更新光流与掩码并完成最终重采样，随后按照 Sigmoid 加权公式合成中间帧 `merged`（其中 $\sigma$ 表示 Sigmoid 激活函数）：
+RIFE 采用由粗到细的 IFNet（Intermediate Flow Network）端到端回归中间光流与遮挡掩码，训练期借助特权蒸馏使轻量化学生网络仅凭 $(I_0, I_1, t)$ 完成推理。面向异构加速，原型沿深度方向将 Practical-RIFE v4.26 拆分为两个 ONNX 子图（图 4）：**Stage A** 包含特征编码器与前两个 IFBlock（`block0`、`block1`），偏好链为 `DirectML → CPU`，负责粗光流 `flow`、掩码 Logits `mask`、多尺度特征 `feat`/`f0`/`f1` 及初步重采样帧 `warped_img0`/`warped_img1` 的生成；**Stage B** 包含细化模块 `block2`–`block4` 与融合输出层，偏好链为 `VitisAI → DirectML → CPU`，在后段残差更新光流并迭代更新掩码、完成最终重采样后，按 Sigmoid 加权合成中间帧：
 
 $$
 I_t = I_0^{\mathrm{warp}} \cdot \sigma(m) + I_1^{\mathrm{warp}} \cdot \bigl(1 - \sigma(m)\bigr)
 $$
 
-> **工程权衡说明**：在 RIFE 管线中，我们特意设计了**允许 Stage B 动态离开 NPU** 的柔性契约。因为光流插帧图链路较长且夹杂多次双线性采样与拼接操作，若强行锁死 NPU 执行，一旦遭遇编译器兼容性问题就会导致整条视频处理任务硬中断；通过子进程预探测与自动降级机制，能够在保障任务鲁棒性的前提下尽可能压榨 NPU 算力。
+![图 4：RIFE split-pipeline 在 Windows 上的执行与回退流程](https://img.royenheart.com/2026/07/12/3f2906f3.jpg)
+_图 4：RIFE v4.26 两阶段异构拆分与子进程安全探测流程。_
 
-#### 3.2.3 `dual-stream` 时间重叠与 `IOBinding` 空间零拷贝优化
+针对 XDNA1 静态形状与亚像素采样精度要求，RIFE 协同路径引入三项关键机制：
 
-在 Ryzen 7 8845H 这类具备 APU 统一物理内存架构的平台上，如果仅做简单的串行拆分，GPU 与 NPU 会处于“你跑我等”的交替空闲状态，且中间张量在应用层频繁触发 `numpy` 内存拷贝也会显著吃掉带宽收益。为此，我们在 `split-pipeline` 基础上进一步实现了两层正交优化：**跨帧对的时间流水重叠（`dual-stream`）**与**跨阶段的中间张量共享缓冲（`IOBinding` 零拷贝）**。
+- **精确档位绑定与动态回退**：预先针对 720p 与 1080p 按 32 倍数向上对齐导出 `736x1280` 与 `1088x1920` 两档静态形状模型；推理前输入帧自动 Padding 至 32 的整数倍并按精确尺寸匹配预设档位，未命中预设档位时自动回退至动态计算图并跳过 VitisAI EP。
+- **坐标保真型选择性量化与子进程探针**：对 Stage B 量化时严格限定仅针对高算力卷积算子（`Conv`、`ConvTranspose`）插入 QDQ，将光流归一化、采样网格构建与 `GridSample` 保留于 FP32 精度以避免亚像素偏移；初始化阶段在独立子进程中执行试运行并通过 `xrt-smi` 核验硬件提交增量，失败则将 `VitisAI` 从偏好链移除并平滑降级至 DirectML/CPU。
+- **时间重叠与空间零拷贝的并发权衡（图 5）**：原型同时实现了跨帧对时间流水重叠（`dual-stream`，在经典路径下以线程池使 $\text{Stage B}(N)$ 与 $\text{Stage A}(N+1)$ 并发重叠）与跨阶段共享缓冲零拷贝（`IOBinding + memory_mode=shared`，预分配双缓冲锁页 `OrtValue` 槽位并将 Stage A 输出指针直连 Stage B 输入，消除帧间中间张量 `numpy` 往返拷贝）。受限于 DirectML 与 VitisAI 并发调用 `run_with_iobinding` 的线程安全约束，启用 `IOBinding` 时系统保持跨阶段零拷贝并将 $\text{A} \rightarrow \text{B}$ 序列化执行，而跨帧对并行重叠在未启用 `IOBinding` 的经典路径下激活。
 
-![RIFE dual-stream 与 IOBinding](https://img.royenheart.com/2026/07/12/72886537.jpg)
+![图 5：RIFE dual-stream 时间重叠与 IOBinding 共享槽位机制](https://img.royenheart.com/2026/07/12/72886537.jpg)
+_图 5：统一内存 APU 上跨帧对流水重叠（`dual-stream`）与跨阶段锁页槽位零拷贝（`IOBinding`）的内存与调度模型。_
 
-- **`dual-stream`（跨帧对时间重叠）**：利用多线程池打破帧对间的串行等待。当处理连续帧对序列时，让第 $N$ 对帧的后段推理 **Stage B($N$)（运行于 VitisAI NPU）** 与第 $N+1$ 对帧的前段推理 **Stage A($N+1$)（运行于 DirectML GPU）** 在时间轴上并发重叠执行，使 iGPU 与 NPU 硬件流水线同时保持满载。
-- **`IOBinding + memory_mode=shared`（跨阶段空间零拷贝）**：
-  1. **双缓冲槽位预分配**：在管线启动时按固定档位形状执行一次 Warm-up，并预先分配两个共享帧槽位 `SharedFrameSlot`（双槽设计天然适配潜在的 A $\parallel$ B 流水深度）。
-  2. **锁页内存（Pinned Memory）常驻**：每个槽位预先持有分配在主机锁页内存上的 `OrtValue` 对象，涵盖输入张量（`img0`、`img1`、`timestep`）、Stage A 的全部中间输出张量以及 Stage B 的最终输出 `merged`。
-  3. **底层指针直连绑定**：通过 ONNX Runtime 的 `bind_ortvalue_input` / `bind_ortvalue_output` 与 `run_with_iobinding` 接口，将 Stage A 输出的 `OrtValue` 内存地址（同一 `data_ptr`）**直接绑定**为 Stage B 的输入，彻底消除 Python 应用层在每帧之间对 `flow`、`mask`、`feat` 等大尺寸张量的 `numpy` 往返拷贝开销。
-  4. **最小化边界拷贝**：整条链路仅在视频解码器将原始帧写入槽位缓冲区时发生一次写入，以及最终将合成帧 `merged` 取出送入编码器时执行一次 `np.copy`，将内存带宽消耗压降至理论下限。
+### 3.3 视频超分协同方案：Real-ESRGAN 量化主干与严格硬件契约
 
-### 3.3 视频超分实现：Real-ESRGAN 协同流水线
+Real-ESRGAN 沿用 23 块（动漫轻量版为 6 块）RRDB（Residual-in-Residual Dense Block）残差密集主干，计算高度集中于 $3\times 3$ 规则卷积，是典型的算力受限负载。原型将生成器（`x2plus`、`x4plus`、`x4plus_anime`）拆分为**特征主干子图（Body）**与**上采样重建子图（Upsample）**两段异构管线（图 6）：Body 涵盖输入预处理（`x2plus` 执行 $2\times 2$ `pixel_unshuffle`）、`conv_first`、堆叠 RRDB 主干与 `conv_body` 残差连接，输出特征 `feat`；Upsample 涵盖两次最近邻 $\times 2$ 插值与 4 层重建卷积，输出高分辨率切片 `hr`。
 
-#### 3.3.1 模型三段式导出与重叠 Tile 切分
+![图 6：Real-ESRGAN 异构拆分后端在 Windows 上的执行流程](https://img.royenheart.com/2026/07/12/a64ee8e6.jpg)
+_图 6：Real-ESRGAN `Body (VitisAI NPU) + Upsample (DirectML iGPU)` 协同推理架构。_
 
-超分模块支持 `x2plus`、`x4plus` 与动漫专用的 `x4plus_anime` 等多种 [Real-ESRGAN](https://github.com/xinntao/real-esrgan) 预设权重。在导出阶段，脚本将生成器网络拆分为三个 ONNX 文件：
+为彻底根除 XDNA1 平台上的静默 CPU 回退并保障大图分块画质一致性，超分管线建立了三层工程约束：
 
-- **`realesrgan_body.onnx`**：包含输入预处理、`conv_first`、堆叠的 **RRDB 残差密集块主干**以及 `conv_body` 残差连接，输出高维深层特征图 `feat`。
-- **`realesrgan_upsample.onnx`**：包含最近邻插值上采样（$\times 2$ 堆叠）与重建卷积层，将深层特征 `feat` 还原为高分辨率图像块 `hr`。
-- **`realesrgan_full.onnx`**：未拆分的完整端到端模型，供单执行提供者（Single-EP）整图回退模式使用。
+1. **Quark XINT8 静态量化与低内存校准**：针对固定 Tile 档位（默认 $256\times 256$、$512\times 512$），采用 AMD Quark 对主干实施对称二次幂 QInt8 QDQ 量化（`enable_npu_cnn=True`）。由于 23 块 RRDB 在 `MinMSE` 校准下每样本需缓存约 `2.12 GB` 中间激活而极易触发内存溢出，管线默认采用 `PowerOfTwoMethod.NonOverflow`（4 组合成纹理校准样本，校准阶段仅耗 `9.9 s`），并通过导出清单与模型摘要校验确保量化主干与浮点上采样版本严格匹配。
+2. **偶相位对齐分块与硬裁剪拼接**：依据固定 Tile 尺寸与保护边 `tile_pad` 严格计算有效核心区上界，边缘块经 `reflect-pad` 补齐至静态形状；对于采用 $2\times 2$ `pixel_unshuffle` 的 `x2plus` 模型，切片步长与提取边界额外施加 `align=2` 偶相位对齐，确保局部像素重排相位与整图推理等价。切片经 GPU 上采样重建并截断至 $[0, 1]$ 后，硬裁剪去反射填充与重叠保护边，将有效核心区直接拼回高分辨率画布并流式写入编码器。
+3. **Fail-Closed 硬件准入闭环（图 7）**：与仅检查 `get_providers()[0]` 的弱校验不同，超分异构模式在初始化阶段经独立子进程执行编译与试运行，并在正式会话中关闭 ORT 运行期自动回退（`disable_fallback()`）且于首次推理核验当前进程在 `xrt-smi` 下的 AIE 提交/完成增量；任一环节未观测到真实硬件提交即显式报错终止，彻底杜绝假阳性 NPU 调度。
 
-针对 NPU 静态形状约束，`realesrgan_body.onnx` 额外导出了 **`256x256`** 与 **`512x512`** 两档固定 Tile 尺寸模型。面对高分辨率视频帧时，推理引擎采用滑动窗口策略：核心有效区域按步长 `fixed_tile - 2 * tile_pad` 步进切分，每个切片四周通过镜像填充（`reflect pad`）精确补齐至目标固定宽高，送入模型推理后再裁剪掉填充边缘并按重叠区羽化融合。
+```mermaid
+flowchart LR
+    A["Fixed-Tile ONNX Body"] --> B["Quark XINT8 Static Quant (NonOverflow)"]
+    B --> C["Strong Fingerprint (Model + ExtData + PCI ID + Driver)"]
+    C --> D["Subprocess Probe (xrt-smi Sub & Comp Delta > 0)"]
+    D -->|"Verified"| E["Formal VitisAI Session (disable_fallback + 1st-Run XRT)"]
+    D -->|"Zero HW Delta"| F["Fail-Closed Abort (No Silent CPU Fallback)"]
+    E -->|"feat (FP32)"| G["DirectML iGPU Upsample (2x Nearest + 4 Conv)"]
+    G --> H["Core-Crop Stitch & O(1)-Frame Atomic Encode"]
+```
+_图 7：Real-ESRGAN 超分异构管线的 Fail-Closed 硬件提交核验与流式执行闭环。_
 
-#### 3.3.2 超分后端架构：`split-pipeline` 与 `single-ep`
+---
 
-与插帧模块相呼应，Windows 平台上的超分后端同样提供了“异构协同切分（`split-pipeline`）”与“整图单后端回退（`single-ep`）”两种运行模式：
+## 4. 实验评估与系统分析（Experimental Evaluation）
 
-![Real-ESRGAN 后端在 Windows 上的流程](https://img.royenheart.com/2026/07/12/a64ee8e6.jpg)
+### 4.1 实验平台与基准配置
 
-在默认的 **`SrSplitBackend`（`split-pipeline`）** 模式下，我们制定了比插帧更为严格的硬件执行契约：
+全部硬件验证与性能评测均在本地消费级轻薄本上实测完成，软硬件与基准模型配置如表 2 所示。
 
-| 推理阶段 | 绑定 ONNX 模型 | EP 执行契约 | 核心算子与计算内容 |
-| :--- | :--- | :--- | :--- |
-| **Body 阶段** | `realesrgan_body.onnx` | **强制绑定 VitisAI NPU**：若探测或绑定失败直接抛出 `RuntimeError`（禁止静默回退至 DirectML） | 输入归一化 $\rightarrow$ `conv_first` $\rightarrow$ 堆叠 **RRDB** 密集卷积主干 $\rightarrow$ 残差连接输出特征 `feat` |
-| **Upsample 阶段** | `realesrgan_upsample.onnx` | **强制绑定 DirectML GPU** | 对特征 `feat` 执行最近邻 $\times 2$ 插值 + 卷积重建（按 $\times 2 / \times 4$ 倍率重复） $\rightarrow$ 输出高分块 `hr` |
+| 配置类别 | 具体规格与版本 |
+| :--- | :--- |
+| **整机与处理器** | ThinkBook 14+，AMD Ryzen 7 8845H（Hawk Point，8C16T Zen 4） |
+| **异构加速器** | Radeon 780M iGPU（RDNA3）+ AMD `NPU Phoenix`（XDNA1，PCI `VEN_1022&DEV_1502`，5 Columns，`phoenix/4x4.xclbin`） |
+| **系统与共享内存** | Windows 11 Pro（Build 26300），可用共享内存约 `13.9 GB`（27.8 GB 可用内存 / 2） |
+| **驱动与运行栈** | AMD `IpuMcdmDriver 32.0.20102.4480`，NPU 固件 `1.5.5.391`，XRT `2.21.0`，Ryzen AI Software `1.7.1` |
+| **推理与量化工具** | `onnxruntime-vitisai 1.23.3`（集成 `DmlExecutionProvider`），`amd-quark 0.11rc1` |
+| **核心超分基准** | `RealESRGAN_x2plus`（23 个 RRDB 块，主干含 347 层 `Conv` / 共 1,181 个 ONNX 节点），固定 $256\times 256$ Tile |
 
-> **为什么 Body 阶段禁止静默回退？** 因为 Real-ESRGAN 的绝大部分计算量集中在纯卷积构成的 RRDB Body 上，这部分结构高度规整且已对齐固定 Tile 尺寸，正是验证与发挥 NPU 算力的核心场域；若此处静默回退至 GPU，不仅失去了异构协同的实验意义，还会掩盖量化与编译配置问题。
+### 4.2 NPU 基础硬件通路与共享内存尺度特征
 
-单帧内逐 Tile 的协同推理流程如下：
+在排查超分无 NPU 负载问题之前，首先通过 XRT 原生自检与官方 `quicktest` 小模型（$32\times 32$ 输入）建立硬件健康基线（表 3）。结果显示硬件通路本身完全正常，但在 Windows 任务管理器中呈现出一个容易误判的现象：小模型在 NPU 算力接近满载（`94.8%–95.7%`）时，其共享内存占用仅 `93.2 MB`，相对于 `13.9 GB` 共享内存池仅占 **`0.65%`**，在任务管理器纵轴刻度上表现为一条几乎贴底的直线；而在部署 23-RRDB 规模的 Real-ESRGAN XINT8 主干后，上下文内存跃升至 `562 MB`（`3.95%`），内存曲线才呈现显著抬升。
 
-1. **切片与对齐**：根据配置选取 $256$ 或 $512$ 档位，使用重叠滑动窗口将低分帧切分为多个子块，并对边界块执行 `reflect-pad` 以严格对齐 $H \times W$ 静态形状。
-2. **NPU 特征提取（Body Session）**：将对齐后的低分辨率切片 `lr` 送入 VitisAI NPU，高吞吐完成 RRDB 主干计算并输出特征图 `feat`。
-3. **GPU 上采样重建（Upsample Session）**：将 `feat` 传递至 DirectML GPU 执行上采样与细节重建，得到高分辨率切片 `hr`。
-4. **加权融合与拼接**：按照重叠区（Overlap）空间权重将所有 `hr` 切片平滑拼回完整高分辨率视频帧，并将像素值截断（`clip`）至 $[0, 1]$ 合法区间。
+| 测试项 | 实测性能指标 | 硬件与内存观测 |
+| :--- | :--- | :--- |
+| **`xrt-smi validate`（延迟自检）** | `84.0 μs`（PASSED） | 验证 AIE 分区驱动与固件低延迟提交通路 |
+| **`xrt-smi validate`（吞吐自检）** | `26,732.0 op/s`（PASSED） | 验证 XDNA1 硬件指令队列持续吞吐能力 |
+| **`quicktest`（NPU vs. CPU）** | NPU **`382.6 inf/s`** vs. CPU `118.7 inf/s`（**`3.22×`**） | NPU 占用 `94.8%–95.7%`；共享内存 `93.2 MB`（`0.65%` / `13.9 GB`） |
 
-此外，在工程细节上，由于不同倍率或不同权重的模型目录下均包含同名文件 `realesrgan_body.onnx`，框架专门基于模型文件的上级目录路径派生出唯一的 `cache_key` 传递给 VitisAI EP，从而彻底避免了多个不同结构的模型误共用同一份离线编译缓存导致的张量维度冲突。
+### 4.3 Real-ESRGAN 静默回退诊断、算子覆盖与延迟拆解
 
-## 4. 总结与思考
+围绕 `RealESRGAN_x2plus`（$256\times 256$）主干子图的修复前后对比，以及与纯 780M DirectML FP32 的基线对照如表 4 与图 1、图 8 所示。
 
-回顾本次在 ThinkBook 14+（Ryzen 7 8845H）上构建 `video4x` 异构视频增强管线的过程，可以得到以下几点核心工程经验：
+| 运行配置 | Body 延迟（ms/tile） | 端到端延迟（ms/tile） | 冷/热启动耗时 | NPU 硬件状态（`xrt-smi`） | 关键量化/对比指标 |
+| :--- | :---: | :---: | :---: | :--- | :--- |
+| **修复前：FP32 Body + VitisAI EP** | `1,479.4` | — | `99.75 s`（无缓存） | `No hardware contexts`（0 提交） | 静默回退 CPU；任务管理器 NPU 0% |
+| **对照组：FP32 Body + DirectML iGPU** | `154.7` | — | — | 运行于 Radeon 780M 核显 | 纯核显 FP32 基线 |
+| **修复后：XINT8 Body (NPU) + Upsample (GPU)** | **`116.9–118.4`** | **`150.0`**（含 Upsample `29.5`） | 冷 `334.03 s` / 热 **`3.59–3.64 s`** | **Active**（4 Cols，`562 MB`，`544 GOPS`，0 Err） | 较修复前 **`12.5×–12.6×`**；较 DML Body **`1.31×`**；合成图 PSNR **`29.45 dB`**（MAE `0.0277`） |
 
-- **按算子微架构亲和性做子图切分**：异构协同绝非简单地把整个模型丢给 NPU，而是要甄别计算图中的“规整高算术强度区”（如 Real-ESRGAN 的 RRDB Body、RIFE 的后段卷积）与“动态/不规则访存区”（如多尺度光流准备、GridSample Warp 与上采样），让 NPU 专注固定 Shape 的密集卷积，让 GPU 发挥高带宽与纹理采样优势。
-- **跨设备通信与零拷贝是决定端到端收益的关键**：在 APU 统一内存架构下，只有配合 `dual-stream` 时间重叠与 `IOBinding` 锁页内存共享，才能掩盖跨 Execution Provider 调度的同步开销。
-- **Windows 端 NPU 生态仍有提升空间**：目前 Windows / WSL 环境下 Vitis AI EP 对复杂视觉算子的覆盖度、编译耗时的透明度以及跨 EP 零拷贝的原语支持仍处于早期演进阶段。期待未来随着 [AMD ROCm](https://www.amd.com/en/products/software/rocm.html)、[Quark](https://quark.docs.amd.com/) 与 Ryzen AI 软件栈的持续迭代，能够在消费级 AI PC 上真正释放 GPU + NPU 异构推理的全部潜力。
+![图 8：RealESRGAN_x2plus 主干算子量化覆盖率与模型体积压缩](/assets/img/posts/video4x/fig2_quantization_op_profile.svg)
+_图 8：`RealESRGAN_x2plus` 主干子图量化分析。(a) 全图 1,181 个 ONNX 节点中，347 个 `Conv`、276 个 `Concat`、93 个 `Add` 与 23 个 `Mul` 完成 INT8 QDQ 覆盖；(b) Quark XINT8 将模型由 $66.6\text{ MB}$ 压降至 $17.9\text{ MB}$（$3.72\times$），离线编译产物持久化总计 $40.5\text{ MB}$。_
 
-## 参考文献
+定量数据揭示了三项关键机制结论：
+
+1. **量化完整性直接决定 XDNA1 图分区成败**：在未量化状态下，尽管 ORT 报告 `VitisAIExecutionProvider` 就绪，图编译耗费近 `100 s` 却未产出任何 `.xmodel` 磁盘缓存且 `xrt-smi` 上下文为零；经 Quark XINT8 对全部 347 层 `Conv`、276 层 `Concat`、93 层 `Add` 及 23 层 `Mul` 完成对称二次幂量化（全流程耗时 `82.0 s`，其中校准 `9.9 s`）后，编译器成功生成 `33.5 MB` `compiled.*.xmodel`（附带 `2.85 MB` `context.json` 与 `4.15 MB` `4x4.xclbin`），主干单 Tile 延迟骤降 **`12.5×–12.6×`**。
+2. **NPU 整型吞吐已超越同平台核显 FP32 基线**：独立 15 轮基准下 NPU XINT8 主干均值为 `116.9 ms/tile`，在完整 40-Tile 超分异构管线协同执行中主干均值为 `118.4 ms/tile`，较 780M DirectML FP32 主干（`154.7 ms/tile`）提速 **`1.31×`**；叠加 DirectML 侧 `29.5 ms/tile` 上采样后，完整端到端单 Tile 耗时稳定在 `150.0 ms/tile`，在释放核显算力的同时实现了显著的异构加速。
+3. **持久化强指纹缓存是桌面交互可用性的必要条件**：首次针对 `4x4.xclbin` 编译 23-RRDB 深层网络耗时 `334.03 s`，但启用磁盘缓存后正式会话加载仅需 `3.59–3.64 s`（子进程硬件探测 `3.65–3.83 s`），将初始化开销降低 **`92×`**。
+
+### 4.4 稳态硬件利用率与低开销遥测观测
+
+为避免传统高频 PowerShell / WMI 子进程轮询干扰推理流水线，系统通过 `dxcore.dll` 识别适配器硬件类型（精准区分 `GPU` 与 `NPU` LUID），并在后台守护线程中调用原生 `pdh.dll` 英文计数器（`PdhAddEnglishCounterW`）异步采集 `\GPU Engine(*)\Utilization Percentage`，主线程以 $O(1)$ 锁读获取最新快照。如图 9 所示：
+
+- **真实异构并发负载**：在连续 40-Tile 超分稳态运行期间，遥测稳定捕获 **`80.7%–100.0%` 的进程级 NPU 占用**与 **`15.5%–24.6%` 的 iGPU 占用**；同步 `xrt-smi` 显示 AIE 分区保持 `Active`（`Columns: [1, 2, 3, 4]`，`562 MB` 内存，`544 GOPS`，`0 Err`），与 Windows 任务管理器中的硬件负载波形及共享内存曲线完全吻合。
+- **微秒级观测开销**：后台异步采样使主线程 `sample()` 接口峰值耗时仅 **`24.4 μs`**（$< 30\ \mu\text{s}$），相对 `150.0 ms/tile` 的推理周期开销占比低于 `0.02%`。
+
+![图 9：稳态异构硬件利用率与 APU 共享内存占用对比](/assets/img/posts/video4x/fig3_npu_hardware_telemetry.svg)
+_图 9：稳态运行下的异构硬件负载与内存观测。(a) 修复后 Real-ESRGAN 协同管线稳定驱动 $80.7\%\text{–}100.0\%$ 进程级 NPU 与 $15.5\%\text{–}24.6\%$ 核显负载；(b) `93.2 MB`（$0.65\%$）与 `562 MB`（$3.95\%$）的共享内存对比解释了小模型在任务管理器中内存曲线近乎平坦的现象。_
+
+---
+
+## 5. 讨论、局限与结论（Discussion, Limitations, and Conclusion）
+
+### 5.1 工程启示
+
+本报告在消费级 AMD Ryzen 7 8845H 平台上的系统实践提炼出四项可复用的异构部署范式：
+
+1. **按微架构亲和性与数值敏感度划分协同边界**：将高算术强度规则卷积主干（RRDB）以静态形状 + XINT8 卸载至 XDNA1 NPU，同时将坐标敏感的双向光流重采样与空间上采样保留于 DirectML iGPU，是在消费级 APU 上同时兼顾吞吐与精度的有效路径。
+2. **以驱动层硬件提交增量替代框架级 EP 判据**：在编译型 NPU 运行时中，仅检查 ORT Provider 列表不足以排除静默 CPU 回退；将子进程隔离探测、`disable_fallback()` 与 `xrt-smi` 提交/完成增量共同纳入 Fail-Closed 准入契约，是避免假阳性加速的根本保障。
+3. **强指纹持久化缓存与产物溯源缺一不可**：深层 CNN 的离线 NPU 编译耗时达分钟级，唯有将模型本体、外部权重、编译参数、硬件家族与驱动版本统一纳入缓存指纹，并校验量化主干与浮点上采样的版本一致性，才能兼顾冷启动效率与跨版本安全性。
+4. **统一内存平台需协同治理工作集与遥测开销**：逐帧流式编解码将超分内存上限压制在单帧级别，原生 DXCore + PDH 后台采样则以微秒级代价提供了可验证的进程级 GPU/NPU 归因观测。
+
+### 5.2 当前局限与后续方向
+
+为保持实证严谨性，当前实验原型仍存在四项明确边界：第一，XDNA1 依赖固定输入形状，非标准分辨率视频在 RIFE 管线中未命中预设档位时会自动回退至动态图并跳过 NPU；第二，受限 `MinMSE` 校准在 23-RRDB 网络上的高内存开销，当前默认采用 `NonOverflow` 校准策略，未来可结合分块激活统计或实拍视频帧校准集进一步提升量化画质；第三，本次 `PSNR = 29.45 dB` 测量基于单张 $256\times 256$ 合成纹理图对比 DirectML FP32 基线，尚未覆盖 REDS / Vid4 等大规模自然与动漫视频测试集的时序一致性评估；第四，受 DirectML 与 VitisAI 并发 `run_with_iobinding` 的线程安全约束，`IOBinding` 零拷贝与跨帧对 `dual-stream` 重叠目前处于互斥执行状态，后续将随新一代驱动与 XDNA2（Strix / Krackan）运行时演进继续探索帧级异步流水并发。
+
+---
+
+## 参考文献（References）
 
 1. Huaizu Jiang, Deqing Sun, Varun Jampani, Ming-Hsuan Yang, Erik Learned-Miller, Jan Kautz. *Super SloMo: High Quality Estimation of Multiple Intermediate Frames for Video Interpolation*. CVPR 2018. [Paper Link](https://openaccess.thecvf.com/content_cvpr_2018/html/Jiang_Super_SloMo_High_CVPR_2018_paper.html)
 2. Wenbo Bao, Wei-Sheng Lai, Chao Ma, Xiaoyun Zhang, Zhiyong Gao, Ming-Hsuan Yang. *Depth-Aware Video Frame Interpolation*. CVPR 2019. [Paper Link](https://openaccess.thecvf.com/content_CVPR_2019/html/Bao_Depth-Aware_Video_Frame_Interpolation_CVPR_2019_paper.html)

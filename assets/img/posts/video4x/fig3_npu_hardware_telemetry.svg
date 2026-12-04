@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 326" width="920" height="326">
+
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .frame { fill: #ffffff; stroke: #e2e8f0; stroke-width: 1.2; rx: 10; }
+      .panel { fill: #f8fafc; stroke: #e2e8f0; stroke-width: 1; rx: 8; }
+      .title { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 500; fill: #475569; }
+      .axis { stroke: #cbd5e1; stroke-width: 1; }
+      .grid { stroke: #e2e8f0; stroke-width: 0.9; stroke-dasharray: 3,3; }
+      .tick { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #64748b; }
+      .label { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; font-weight: 600; fill: #1e293b; }
+      .sublabel { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; fill: #64748b; }
+      .val { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 700; fill: #0f172a; }
+      .val-light { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10.5px; font-weight: 700; fill: #ffffff; }
+      .badge-red { fill: #fee2e2; stroke: #fca5a5; stroke-width: 0.9; rx: 4; }
+      .badge-red-txt { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 700; fill: #b91c1c; }
+      .badge-teal { fill: #ccfbf1; stroke: #5eead4; stroke-width: 0.9; rx: 4; }
+      .badge-teal-txt { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 700; fill: #0f766e; }
+      .badge-blue { fill: #dbeafe; stroke: #93c5fd; stroke-width: 0.9; rx: 4; }
+      .badge-blue-txt { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 700; fill: #1d4ed8; }
+      .legend { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #334155; }
+      .note { font-family: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; fill: #64748b; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="918" height="324" class="frame"/>
+
+  <!-- Panel A -->
+  <rect x="14" y="14" width="446" height="298" class="panel"/>
+  <text x="28" y="37" class="title">(a) Steady-State Device Utilization (DXCore + PDH)</text>
+  <text x="28" y="53" class="subtitle">Observed engine occupancy range; dark segment = steady-state band</text>
+
+  <line x1="165.0" y1="68" x2="165.0" y2="246" class="grid"/><text x="165.0" y="262" text-anchor="middle" class="tick">0%</text><line x1="234.2" y1="68" x2="234.2" y2="246" class="grid"/><text x="234.2" y="262" text-anchor="middle" class="tick">25%</text><line x1="303.5" y1="68" x2="303.5" y2="246" class="grid"/><text x="303.5" y="262" text-anchor="middle" class="tick">50%</text><line x1="372.8" y1="68" x2="372.8" y2="246" class="grid"/><text x="372.8" y="262" text-anchor="middle" class="tick">75%</text><line x1="442.0" y1="68" x2="442.0" y2="246" class="grid"/><text x="442.0" y="262" text-anchor="middle" class="tick">100%</text>
+  <line x1="165.0" y1="68" x2="165.0" y2="246" class="axis"/>
+  <line x1="165.0" y1="246" x2="442.0" y2="246" class="axis"/>
+
+  <!-- Row 1: QuickTest NPU -->
+  <text x="157" y="92" text-anchor="end" class="label">QuickTest NPU</text>
+  <text x="157" y="106" text-anchor="end" class="sublabel">(382.6 inf/s, 3.22× CPU)</text>
+  <rect x="165.0" y="82" width="265.1" height="22" fill="#99f6e4" rx="3"/>
+  <rect x="427.6" y="82" width="4.0" height="22" fill="#0d9488" rx="2"/>
+  <text x="421.6" y="97" text-anchor="end" class="val" style="fill:#0f766e;">94.8%–95.7%</text>
+
+  <!-- Row 2: SR Split NPU -->
+  <text x="157" y="137" text-anchor="end" class="label">SR Split · NPU</text>
+  <text x="157" y="151" text-anchor="end" class="sublabel">(Process scope, 4 cols)</text>
+  <rect x="165.0" y="127" width="277.0" height="22" fill="#99f6e4" rx="3"/>
+  <rect x="388.5" y="127" width="53.5" height="22" fill="#0d9488" rx="3"/>
+  <text x="382.5" y="142" text-anchor="end" class="val" style="fill:#0f766e;">80.7%–100.0%</text>
+
+  <!-- Row 3: SR Split iGPU -->
+  <text x="157" y="182" text-anchor="end" class="label">SR Split · iGPU</text>
+  <text x="157" y="196" text-anchor="end" class="sublabel">(Radeon 780M upsample)</text>
+  <rect x="165.0" y="172" width="68.1" height="22" fill="#bfdbfe" rx="3"/>
+  <rect x="207.9" y="172" width="25.2" height="22" fill="#2563eb" rx="3"/>
+  <text x="241.1" y="187" class="val" style="fill:#1d4ed8;">15.5%–24.6%</text>
+
+  <!-- Row 4: Before fix NPU -->
+  <text x="157" y="227" text-anchor="end" class="label">FP32 Body · NPU</text>
+  <text x="157" y="241" text-anchor="end" class="sublabel">(Before fix, fallback)</text>
+  <rect x="165.0" y="217" width="4" height="22" fill="#e11d48" rx="2"/>
+  <text x="177.0" y="232" class="val" style="fill:#b91c1c;">0.0% (No AIE hardware context)</text>
+
+  <text x="28" y="286" class="note">Telemetry overhead: background PDH thread, O(1) snapshot read max 24.4 µs (&lt; 30 µs).</text>
+  <text x="28" y="301" class="note">xrt-smi validation baseline: latency 84.0 µs PASSED, throughput 26,732 op/s PASSED.</text>
+
+  <!-- Panel B -->
+  <rect x="472" y="14" width="434" height="298" class="panel"/>
+  <text x="486" y="37" class="title">(b) NPU Shared Memory Allocation (13.9 GB Pool)</text>
+  <text x="486" y="53" class="subtitle">Why small test models appear flat in Task Manager vs. 23-RRDB SR</text>
+
+  <line x1="622.0" y1="68" x2="622.0" y2="195" class="grid"/><text x="622.0" y="211" text-anchor="middle" class="tick">0 MB</text><line x1="682.0" y1="68" x2="682.0" y2="195" class="grid"/><text x="682.0" y="211" text-anchor="middle" class="tick">150 MB</text><line x1="742.0" y1="68" x2="742.0" y2="195" class="grid"/><text x="742.0" y="211" text-anchor="middle" class="tick">300 MB</text><line x1="802.0" y1="68" x2="802.0" y2="195" class="grid"/><text x="802.0" y="211" text-anchor="middle" class="tick">450 MB</text><line x1="862.0" y1="68" x2="862.0" y2="195" class="grid"/><text x="862.0" y="211" text-anchor="middle" class="tick">600 MB</text>
+  <line x1="622.0" y1="68" x2="622.0" y2="195" class="axis"/>
+  <line x1="622.0" y1="195" x2="882.0" y2="195" class="axis"/>
+
+  <!-- Bar 1: QuickTest -->
+  <text x="614" y="102" text-anchor="end" class="label">QuickTest (32×32)</text>
+  <text x="614" y="116" text-anchor="end" class="sublabel">0.65% of 13.9 GB pool</text>
+  <rect x="622.0" y="90" width="37.3" height="24" fill="#64748b" rx="4"/>
+  <text x="667.3" y="106" class="val">93.2 MB</text>
+
+  <!-- Bar 2: Real-ESRGAN XINT8 -->
+  <text x="614" y="156" text-anchor="end" class="label">SR XINT8 (256×256)</text>
+  <text x="614" y="170" text-anchor="end" class="sublabel">3.95% of 13.9 GB pool</text>
+  <rect x="622.0" y="144" width="224.8" height="24" fill="#0d9488" rx="4"/>
+  <text x="838.8" y="160" text-anchor="end" class="val-light">562 MB (6.0× larger)</text>
+
+  <!-- Live xrt-smi Hardware Counters Box -->
+  <rect x="486" y="226" width="406" height="72" fill="#ffffff" stroke="#e2e8f0" rx="6"/>
+  <text x="500" y="245" class="label">Live XRT AIE Partition Telemetry (Real-ESRGAN XINT8 Body)</text>
+  <text x="500" y="266" class="sublabel">State: <tspan class="val" style="fill:#0d9488;">Active</tspan>   ·   Columns: <tspan class="val">[1, 2, 3, 4] (4 / 5)</tspan>   ·   Errors: <tspan class="val">0</tspan></text>
+  <text x="500" y="285" class="sublabel">Context Memory: <tspan class="val">562 MB</tspan>   ·   XRT Reported Throughput: <tspan class="val" style="fill:#1d4ed8;">544 GOPS</tspan></text>
+</svg>
