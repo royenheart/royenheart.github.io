@@ -40,8 +40,13 @@
     "updated_at": "2026-08-01T08:01:56Z"
   },
   "2026-07-11-Video4xAmdCoInference.md": {
-    "text": "围绕视频插帧与超分的基本原理及工程落地，梳理了 RIFE、Real-ESRGAN 等模型的算子特征、访存模式与流水线编排方式，并讨论在 AMD Ryzen 7 8845H 的 GPU",
-    "hash": "b986855dc6fea6227701303aac7d548c3042ede7c68a7df3c7ba7bf9e8f5dbc7",
-    "updated_at": "2026-11-24T18:12:59Z"
+    "text": "在 Ryzen 7 8845H 统一内存 APU 上构建 video4x 异构协同推理原型，将 RIFE 插帧与 Real ESRGAN 超分按算子亲和性拆分：规则密集卷积卸载至 XDNA1 NPU，不规则网格重采样与空间上采样保留在 DirectML iGPU。借助 AMD Quark 对称二次幂 XINT8 静态量化、双阶段硬件提交核验与强指纹磁盘缓存，消除 FP32 图在 VitisAI EP 上的静默 CPU 回退。实测单 Tile 主干延迟由 1479.4 ms 降至",
+    "hash": "2b2d5ad30098b24b574d5a1c10947dc9577ebd39fa4175f9e56cb3f062e86704",
+    "updated_at": "2026-12-18T10:48:56Z"
+  },
+  "2026-12-12-MossImageToVideoFailurePostmortem.md": {
+    "text": "实验尝试用支持布局框的单图编辑模型按框生成连续分镜并合成视频，虽跑通多阶段规划、确定性编译器、纯绿底色键抠图、CSS式后期调色和抛",
+    "hash": "3f6535dbd2dfea99fd513e660abedf283164bd65c57b6545e2af42613ef218b2",
+    "updated_at": "2026-12-18T10:49:02Z"
   }
 }
