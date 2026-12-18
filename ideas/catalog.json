@@ -1,12 +1,17 @@
 {
-  "version": 1,
+  "version": 2,
   "items": [
     {
       "plate": "PLATE 01",
+      "cardNo": "01",
+      "cardCategory": "ILLUSTRATION · OPTICAL & GLITCH",
+      "cardTone": "look",
       "slug": "surreal-megastructures",
       "date": "2026-10-06",
       "title": "草原背身人物与异常巨构（三联图）",
-      "subtitle": "一个普通人站在仍然熟悉的世界里，面对无法解释的巨大结构：以现实草原参照、悬殊尺度差与定向局部异化构建敬畏与静默。",
+      "subtitle": "现实草原摄影锚点 + 悬殊尺度差 + 仅限解体边界的定向数字异化，用自然天光与空气透视压住超现实奇观的塑料感。",
+      "lookSummary": "前景草叶与衣物保持自然散射光摄影锐度，巨构实体向云团或宽幅虹彩流体做单向相变，天空大片留白托住轮廓。",
+      "trySnippet": "photographic overcast meadow ground with lone back-turned figure facing a colossal industrial megastructure whose lower edge dissolves into localized chromatic dispersion and pixel-sorted iridescent flow, clean quiet sky negative space",
       "medium": "叙事概念插画",
       "mediumKey": "illustration",
       "principalStyle": "超现实科幻 · 工业巨构",
@@ -45,6 +50,14 @@
           "巨型结构 Megastructure",
           "赛博朋克元素"
         ],
+        "techStack": [
+          "Aerial Perspective",
+          "Diffuse Skylight",
+          "Databending / Pixel-Sorting",
+          "Chromatic Dispersion",
+          "Hard-to-Soft Edge Blend",
+          "Filmic Color Grading"
+        ],
         "technique": [
           "数字故障 Glitch",
           "虹彩材质",
@@ -58,14 +71,19 @@
           "陌生疏离"
         ]
       },
-      "learningFocus": "最值得借用的是现实参照、悬殊尺度，以及有方向和层次的局部异化。"
+      "learningFocus": "先靠摄影级前景与自然空气透视建立现实可信度，再把 Glitch / 虹彩相变严格锁死在巨构解体边界，杜绝全局滤镜。"
     },
     {
       "plate": "PLATE 02",
+      "cardNo": "02",
+      "cardCategory": "3D ENVIRONMENT · LOOK-DEV & SHADING",
+      "cardTone": "pipeline",
       "slug": "white-sea-twin-moons",
       "date": "2026-10-31",
       "title": "白海与双月幻想海洋",
-      "subtitle": "围绕 2940×1260 宽幅概念图展开的全景、双月天体与幻想天空三重视角拆解：聚焦低饱和乳白涌浪、岩尘月面与软边晕染大气。",
+      "subtitle": "面向 Godot 4 / Unreal 的低饱和不透明乳白海洋与双月天穹：以高粗糙度柔光菲涅尔、Wrap Diffuse 暗坡与海天共享方向雾消除镜面油腻感。",
+      "lookSummary": "2.33∶1 低机位宽幅中，不透明乳白涌浪仅在局部近景带短流痕，双月呈岩尘大明暗而非光滑球体，左暖右冷天光无硬接缝。",
+      "trySnippet": "opaque matte milky-white ocean swells with soft wrap-lit lavender-gray wave backs, subtle grazing Fresnel sheen instead of mirror reflections, rocky matte twin moons with bifurcated ridges, pastel pink-to-periwinkle overcast sky sharing unified horizon haze",
       "medium": "3D 环境概念",
       "mediumKey": "environment-3d",
       "principalStyle": "克制超现实 · 电影环境概念",
@@ -103,6 +121,14 @@
           "电影环境概念",
           "异星海洋场景"
         ],
+        "techStack": [
+          "High-Roughness Soft Fresnel",
+          "Wrap Diffuse Shading",
+          "Specular Anti-Aliasing",
+          "Oren-Nayar Matte Diffuse",
+          "Directional Height Fog",
+          "ACES Filmic Tone Mapping"
+        ],
         "technique": [
           "空气透视",
           "明亮低饱和",
@@ -116,14 +142,19 @@
           "克制柔和"
         ]
       },
-      "learningFocus": "优先锁定大构图、大明暗与“局部集中细节、大片保持安静”的疏密分布，避免满铺均匀噪声。"
+      "learningFocus": "明确禁用强镜面 SSR 与光滑金属高光；用高粗糙度柔光、远景法线抗锯齿和海天共享方向雾锁定“局部密集、大片安静”的氛围。"
     },
     {
       "plate": "PLATE 03",
+      "cardNo": "03",
+      "cardCategory": "WEBGL SHADER · VOLUMETRIC & FLOW",
+      "cardTone": "pipeline",
       "slug": "horizon-accretion-nebula",
       "date": "2026-10-05",
       "title": "黑洞引力透镜吸积盘与星云日冕",
-      "subtitle": "拆解黑洞吸积盘弯曲细丝的连续材质衔接，以及深空星云的多尺度云团、暗尘消光与边缘辉光层次。",
+      "subtitle": "面向 WebGL / Three.js 的深空暗场着色方案：用共享流向坐标打通吸积盘与弯曲光环，再叠加域扭曲星云、暗尘消光与多级 HDR Bloom。",
+      "lookSummary": "51.2% 以上像素保持近黑暗场，象牙金不等宽细丝沿连续坐标穿过交汇亮区自然隐没线头，外围低对比星云被暗尘带切分出三级尺度。",
+      "trySnippet": "deep dark-field space silhouette with razor-thin bright inner horizon rim, continuous anisotropic ivory-gold accretion filaments flowing seamlessly through lensed junctions, dark dust extinction lanes carving muted domain-warped nebula clouds, restrained rose-copper bloom shoulder",
       "medium": "WebGL 天文视觉",
       "mediumKey": "webgl-space",
       "principalStyle": "电影级天文视觉 · 深空暗场",
@@ -162,6 +193,14 @@
           "引力透镜吸积盘",
           "多层星云"
         ],
+        "techStack": [
+          "Shared Flow Coordinates",
+          "Domain-Warped FBM",
+          "Beer-Lambert Dust Extinction",
+          "Anisotropic Emissive Filaments",
+          "Multi-Pass HDR Bloom",
+          "Lost Edges Overexposure"
+        ],
         "technique": [
           "各向异性细丝发光",
           "共享纹理坐标衔接",
@@ -175,14 +214,19 @@
           "克制炽热"
         ]
       },
-      "learningFocus": "先保证盘/环共享一套材质与相位坐标，再叠加遮挡与辉光；严格分离大云团、细丝与暗尘尺度。"
+      "learningFocus": "先在无 Bloom 材质视图与坐标带视图里打通盘/环共享相位，再开 HDR 辉光；绝不靠糊一层半透明模糊遮线头。"
     },
     {
       "plate": "PLATE 04",
+      "cardNo": "04",
+      "cardCategory": "UI / WEB CRAFT · GEOMETRY & MOTION",
+      "cardTone": "look",
       "slug": "zzz-device-ui",
       "date": "2026-11-02",
       "title": "《绝区零》器械拟物 UI 与设备维护签",
-      "subtitle": "拆解《绝区零》代理人、设置与主菜单实机界面，提炼适合网页微组件的“共同圆角外壳 + 内部斜切分区 + 水平文字基线 + 微倾角维护签”组织法。",
+      "subtitle": "将实机动作游戏 HUD 转译为克制的网页硬件微组件：共享圆角凹槽内的斜切分区、外斜内平文字基线、4° Guard Cant 维护签与零抖动热区扫光。",
+      "lookSummary": "所有斜切分界线都收束在共同圆角硬件底座内且端点闭合，12–13px 文字严守水平基线，悬停仅触发内部绘制层局部扫光与 2–4px 轻移。",
+      "trySnippet": "tactile hardware-inspired UI capsule housing oblique clipped segments inside a shared recessed dark bezel, strict horizontal text baselines inside 4-degree Guard Cant maintenance plates, subtle directional specular sheen sweep on hover with stationary hit targets",
       "medium": "游戏 UI / 交互",
       "mediumKey": "game-ui",
       "principalStyle": "器械拟物 UI · 都市复古未来",
@@ -221,6 +265,14 @@
           "工业设备界面",
           "游戏实机 HUD"
         ],
+        "techStack": [
+          "CSS clip-path Oblique",
+          "Counter-Skew Horizontal Baseline",
+          "Specular Sheen Sweep",
+          "Common Region Inset Bevel",
+          "Hit-Area Paint Decoupling",
+          "Reduced-Motion Fallback"
+        ],
         "technique": [
           "斜切分段导航",
           "容器共属",
@@ -234,7 +286,7 @@
           "高辨识操作感"
         ]
       },
-      "learningFocus": "让斜切承担分区而非纯装饰，让微倾维护签（4° Guard Cant）保持水平文字基线，让交互热区始终稳定。"
+      "learningFocus": "斜切只做容器内部分区而非悬空装饰；外框微倾（4° Guard Cant）同时文字水平，命中热区与内部动效绘制层严格解耦。"
     }
   ]
 }

@@ -15,7 +15,12 @@
   --blue: #1d428a;
   --blue-soft: #e8effa;
   --mark: #d1342f;
+  --pine: #1c604d;
+  --pine-soft: #e7f3ef;
+  --terra: #9e3b2e;
+  --terra-soft: #faecea;
   --font-sans: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
   --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
   --surface-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.114 0 0 0 0 0.259 0 0 0 0 0.541 0 0 0 0.032 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
   --surface-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='none'%3E%3Cg fill='%231d428a' fill-opacity='0.14'%3E%3Ccircle cx='12' cy='12' r='0.9'/%3E%3Ccircle cx='36' cy='12' r='0.9'/%3E%3Ccircle cx='60' cy='12' r='0.9'/%3E%3Ccircle cx='84' cy='12' r='0.9'/%3E%3Ccircle cx='12' cy='36' r='0.9'/%3E%3Ccircle cx='36' cy='36' r='0.9'/%3E%3Ccircle cx='60' cy='36' r='0.9'/%3E%3Ccircle cx='84' cy='36' r='0.9'/%3E%3Ccircle cx='12' cy='60' r='0.9'/%3E%3Ccircle cx='36' cy='60' r='0.9'/%3E%3Ccircle cx='60' cy='60' r='0.9'/%3E%3Ccircle cx='84' cy='60' r='0.9'/%3E%3Ccircle cx='12' cy='84' r='0.9'/%3E%3Ccircle cx='36' cy='84' r='0.9'/%3E%3Ccircle cx='60' cy='84' r='0.9'/%3E%3Ccircle cx='84' cy='84' r='0.9'/%3E%3C/g%3E%3Cpath d='M44 48h8M48 44v8' stroke='%231d428a' stroke-opacity='0.14' stroke-width='0.9'/%3E%3C/svg%3E");
@@ -40,7 +45,6 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 1px 5px; backg
 p { margin: 0 0 11px; color: var(--ink-2); }
 strong { color: var(--ink); font-weight: 600; }
 
-/* Top Archive Navigation Rail */
 .archive-nav {
   max-width: 1220px;
   margin: 0 auto 18px;
@@ -67,12 +71,7 @@ strong { color: var(--ink); font-weight: 600; }
   border: 1px solid var(--blue);
   box-shadow: 0 0 0 6px var(--bg), 0 0 0 7px var(--line);
 }
-.calibration-strip {
-  padding: 5px 24px 0;
-  background-color: var(--bg);
-  background-image: var(--surface-grain);
-  border-bottom: 1px solid var(--line);
-}
+.calibration-strip { padding: 5px 24px 0; background-color: var(--bg); background-image: var(--surface-grain); border-bottom: 1px solid var(--line); }
 .calibration-ruler { display: block; width: 100%; height: 48px; color: var(--blue); }
 .calibration-ruler path { fill: none; stroke: currentColor; stroke-width: 0.75; }
 .calibration-ruler .vernier-baseline { opacity: 0.4; }
@@ -137,7 +136,6 @@ strong { color: var(--ink); font-weight: 600; }
 .mod > p { font-size: 13px; line-height: 1.9; }
 .evidence-note { margin-top: 10px; padding: 10px 14px; background: var(--bg); border-left: 3px solid var(--blue); font-size: 12.5px; color: var(--ink-2); }
 
-/* Multi-plate switcher for merged analyses */
 .plate-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .plate-tab { font-family: var(--font-mono); font-size: 11px; padding: 6px 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink-2); cursor: pointer; letter-spacing: 0.03em; }
 .plate-tab[aria-selected="true"] { background: var(--blue); color: #fff; border-color: var(--blue); }
@@ -160,12 +158,16 @@ td { padding: 9px 10px; border: 1px solid var(--line); color: var(--ink-2); vert
 tbody tr:nth-child(even) { background: var(--bg); }
 .id-box { font-family: var(--font-mono); font-weight: 700; color: var(--mark); width: 40px; }
 
-.kw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; margin-bottom: 14px; }
+.kw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin-bottom: 14px; }
 .kw-card { border: 1px solid var(--line); background: var(--panel); padding: 12px 14px; }
+.kw-card.tech-stack { border-top: 2px solid var(--pine); }
 .kw-card h4 { margin: 0 0 8px; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); }
+.kw-card.tech-stack h4 { color: var(--pine); }
 .kw-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .kw-tag { padding: 2px 8px; font-size: 11.5px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.kw-card.tech-stack .kw-tag { background: var(--pine-soft); border-color: #b7d7cc; color: var(--pine); }
 .kw-tag:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+.kw-card.tech-stack .kw-tag:hover { background: var(--pine); color: #fff; border-color: var(--pine); }
 .kw-card p { margin: 0; font-size: 12px; line-height: 1.7; }
 
 .chip-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
@@ -173,6 +175,52 @@ tbody tr:nth-child(even) { background: var(--bg); }
 .chip-sq { width: 26px; height: 26px; outline: 1px solid var(--line); outline-offset: 2px; flex-shrink: 0; }
 .chip-item b { font-family: var(--font-mono); font-size: 11px; display: block; line-height: 1.45; color: var(--ink); }
 .chip-item span { font-size: 10px; color: var(--ink-3); }
+
+.tech-stack-wrap { margin: 20px 0 24px; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--line); background: var(--panel); }
+.tech-block-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 0 11px; border-bottom: 1px solid var(--line); }
+.tech-block-head h4 { margin: 0; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.09em; color: var(--ink); }
+.tech-legend { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.06em; }
+.tech-legend span { padding: 2px 7px; border: 1px solid var(--line); background: var(--bg); }
+.tech-legend .leg-look { color: var(--pine); border-color: #b7d7cc; background: var(--pine-soft); }
+.tech-legend .leg-pipe { color: var(--blue); border-color: #c3d5f0; background: var(--blue-soft); }
+.tech-legend .leg-eng { color: var(--terra); border-color: #e4c0ba; background: var(--terra-soft); }
+.tech-stack-list { display: grid; }
+.tech-row { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 22px; padding: 19px 2px; border-bottom: 1px solid var(--line); align-items: start; }
+.tech-row:last-child { border-bottom: 0; }
+.tech-visual { aspect-ratio: 4 / 3; border: 1px solid var(--line); background: var(--bg); display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
+.tech-visual-num { font-family: var(--font-mono); font-size: 20px; font-weight: 700; line-height: 1; color: var(--ink); }
+.tech-visual-layer { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.08em; color: var(--pine); }
+.tech-visual.tone-pipeline .tech-visual-layer { color: var(--blue); }
+.tech-visual.tone-engine .tech-visual-layer { color: var(--terra); }
+.tech-visual-bar { height: 3px; width: 100%; background: var(--pine); opacity: 0.85; }
+.tech-visual.tone-pipeline .tech-visual-bar { background: var(--blue); }
+.tech-visual.tone-engine .tech-visual-bar { background: var(--terra); }
+.tech-eyebrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; margin-bottom: 5px; }
+.tech-eyebrow .t-no { color: var(--ink-3); font-weight: 700; }
+.tech-eyebrow .t-sep { color: var(--line); }
+.tech-eyebrow .t-cat { font-weight: 700; color: var(--pine); }
+.tech-eyebrow .t-cat.tone-pipeline { color: var(--blue); }
+.tech-eyebrow .t-cat.tone-engine { color: var(--terra); }
+.tech-title { margin: 0 0 7px; font-family: var(--font-serif); font-size: 18.5px; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.tech-title small { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: var(--ink-3); margin-left: 8px; }
+.tech-desc { margin: 0 0 11px; font-size: 13px; line-height: 1.75; color: var(--ink-2); }
+.tech-kv { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 12.5px; line-height: 1.65; align-items: baseline; }
+.tech-kv dt { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.09em; color: var(--ink-3); }
+.tech-kv dt.k-try { color: var(--pine); }
+.tech-kv dt.k-avoid { color: var(--terra); }
+.tech-kv dd { margin: 0; color: var(--ink-2); min-width: 0; }
+.tech-kv dd.v-try { color: var(--pine); font-style: italic; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: nowrap; }
+.tech-kv dd.v-try > span { flex: 1 1 auto; min-width: 0; }
+.try-copy-btn { flex-shrink: 0; font-family: var(--font-mono); font-style: normal; font-size: 9.5px; letter-spacing: 0.06em; padding: 2px 7px; background: var(--pine-soft); color: var(--pine); border: 1px solid #b7d7cc; cursor: pointer; }
+.try-copy-btn:hover { background: var(--pine); color: #fff; }
+.tech-more { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 7px; }
+.tech-more summary { list-style: none; cursor: pointer; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.05em; color: var(--blue); display: inline-flex; align-items: center; gap: 6px; user-select: none; }
+.tech-more summary::-webkit-details-marker { display: none; }
+.tech-more summary::before { content: "▸"; font-size: 10px; transition: transform 0.14s; }
+.tech-more[open] summary::before { transform: rotate(90deg); }
+.tech-more-body { margin-top: 8px; padding: 10px 12px; background: var(--bg); border-left: 2.5px solid var(--blue); font-size: 12px; line-height: 1.75; color: var(--ink-2); }
+.tech-more-body p { margin: 0 0 6px; }
+.tech-more-body p:last-child { margin-bottom: 0; }
 
 .flow-row { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr) 36px minmax(0, 1fr); align-items: stretch; gap: 8px; margin-bottom: 10px; }
 .flow-node { border: 1px solid var(--line); border-top: 2px solid var(--blue); background-color: var(--bg); background-image: var(--surface-grain); padding: 14px 15px; font-size: 12px; line-height: 1.8; color: var(--ink-2); }
@@ -193,11 +241,18 @@ tbody tr:nth-child(even) { background: var(--bg); }
 .guard-3 div.danger { border-color: rgba(209, 52, 47, 0.45); }
 .guard-3 div.danger b { color: var(--mark); background: repeating-linear-gradient(135deg, rgba(209, 52, 47, 0.05) 0 1px, transparent 1px 5px); border-bottom-color: rgba(209, 52, 47, 0.25); }
 
-.prompt-bp { position: relative; padding: 58px 26px 26px; background: var(--ink); color: var(--blue-soft); border: 1px solid var(--blue); font-family: var(--font-mono); font-size: 12px; line-height: 1.95; overflow-wrap: anywhere; }
-.prompt-bp::before { content: ""; position: absolute; top: 24px; left: 26px; right: 108px; height: 7px; border-top: 1px solid var(--ink-2); border-bottom: 1px solid var(--ink-2); }
+.prompt-bp { position: relative; padding: 18px 26px 26px; background: var(--ink); color: var(--blue-soft); border: 1px solid var(--blue); font-family: var(--font-mono); font-size: 12px; line-height: 1.92; overflow-wrap: anywhere; }
 .prompt-bp > .frame-corner { stroke: var(--ink-3); }
+.prompt-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--ink-2); }
+.prompt-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.prompt-tab { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.04em; padding: 5px 11px; background: rgba(255, 255, 255, 0.04); color: #b7c8e0; border: 1px solid var(--ink-2); cursor: pointer; transition: all 0.14s; }
+.prompt-tab:hover { border-color: var(--blue-soft); color: #fff; }
+.prompt-tab[aria-selected="true"] { background: var(--blue); color: #fff; border-color: var(--blue-soft); font-weight: 700; }
+.prompt-pane { display: none; }
+.prompt-pane.active { display: block; }
+.prompt-note { margin: 0 0 12px; font-family: var(--font-sans); font-size: 11.5px; color: #9eb3d1; line-height: 1.6; }
 .prompt-content { margin: 0; font: inherit; color: inherit; white-space: pre-wrap; }
-.copy-btn { position: absolute; top: 16px; right: 26px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; padding: 5px 12px; background: var(--blue); color: var(--panel); border: 1px solid var(--ink-3); cursor: pointer; }
+.copy-btn { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; padding: 5px 12px; background: var(--blue); color: var(--panel); border: 1px solid var(--ink-3); cursor: pointer; }
 .copy-btn:hover { background: var(--blue-soft); color: var(--ink); }
 
 .sheet-footer { display: flex; justify-content: space-between; gap: 16px; padding: 12px 34px; border-top: 1px solid var(--line); background: var(--bg); font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.06em; }
@@ -220,6 +275,7 @@ tbody tr:nth-child(even) { background: var(--bg); }
   .mod-bar { flex-direction: column; gap: 6px; }
   .draft-frame { padding: 16px; }
   .chip-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tech-row { grid-template-columns: 1fr; gap: 12px; }
   .flow-row { grid-template-columns: 1fr; gap: 5px; margin-bottom: 18px; }
   .flow-arr { height: 28px; }
   .double-leader { transform: rotate(90deg); }
@@ -227,8 +283,8 @@ tbody tr:nth-child(even) { background: var(--bg); }
 }
 @media print {
   body { padding: 0; }
-  .archive-nav, .copy-btn, .plate-tabs, .toc-strip { display: none; }
-  .plate-view { display: block !important; margin-bottom: 18px; }
+  .archive-nav, .copy-btn, .plate-tabs, .toc-strip, .try-copy-btn { display: none; }
+  .plate-view, .prompt-pane { display: block !important; margin-bottom: 18px; }
   html, .tb-main, .bp-grid, .draft-frame, .tb-grid, .flow-node { background-image: none; }
   .sheet { box-shadow: none; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -256,14 +312,14 @@ tbody tr:nth-child(even) { background: var(--bg); }
       <svg class="instrument-register" viewBox="0 0 324 40" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g class="barcode"><path d="M2 5v26" stroke-width="2"/><path d="M7 5v26" stroke-width="1"/><path d="M11 5v26" stroke-width="3"/><path d="M17 5v18" stroke-width="1"/><path d="M21 5v26" stroke-width="2"/><path d="M27 5v26" stroke-width="4"/><path d="M34 5v18" stroke-width="1"/><path d="M38 5v26" stroke-width="2"/><path d="M44 5v26" stroke-width="1"/><path d="M49 5v26" stroke-width="4"/><path d="M56 5v18" stroke-width="2"/><path d="M61 5v26" stroke-width="1"/><path d="M65 5v26" stroke-width="3"/><path d="M72 5v26" stroke-width="1"/><path d="M76 5v18" stroke-width="2"/><path d="M82 5v26" stroke-width="3"/><path d="M89 5v26" stroke-width="1"/><path d="M94 5v26" stroke-width="2"/></g><path class="registration-lines" d="M108 3v32M124 9h144M124 29h144M124 6v6M196 6v6M268 6v6"/><text x="124" y="24">PLATE 02 / IDEAS ARCHIVE</text><g class="registration-reticle"><circle cx="304" cy="19" r="12"/><circle cx="304" cy="19" r="3"/><path d="M287 19h10m14 0h10M304 2v10m0 14v10"/></g></svg>
       <div class="tb-code">DWG-NO: IDEAS-02 · 2026-10-31 · CLASSIC PRUSSIAN BLUE BLUEPRINT</div>
       <h1>白海与双月幻想海洋</h1>
-      <p>围绕 2940×1260 宽幅概念图展开的全景、双月天体与幻想天空三重视角拆解：聚焦低饱和乳白涌浪、岩尘月面与软边晕染大气。</p>
-      <span class="merge-badge">全景海面 · 双月地貌 · 晕染天空（3 视图）</span>
+      <p>围绕 2940×1260 宽幅概念图展开的全景、双月天体与幻想天空三重视角拆解，并补充面向 Godot 4 / Unreal 的实时渲染与着色技术栈。</p>
+      <span class="merge-badge">全景海面 · 双月地貌 · 晕染天空（3 视图）· 含 3D 渲染管线技术栈</span>
     </div>
     <div class="tb-grid">
       <div class="tb-cell"><span>MEDIUM</span><b>3D 环境概念</b></div>
       <div class="tb-cell"><span>PRINCIPAL STYLE</span><b>克制超现实 · 电影环境概念</b></div>
       <div class="tb-cell"><span>SOURCE EXTENT</span><b>2940 × 1260 px (2.33:1)</b></div>
-      <div class="tb-cell"><span>EVIDENCE</span><b>像素实测 + 三视图拆解</b></div>
+      <div class="tb-cell"><span>EVIDENCE</span><b>像素实测 + Look-Dev 管线拆解</b></div>
     </div>
   </header>
 
@@ -272,18 +328,18 @@ tbody tr:nth-child(even) { background: var(--bg); }
     <a href="#ch1">01 设计总览</a>
     <a href="#sec-2-1">2.1 整体识别</a>
     <a href="#sec-2-2">2.2 标注拆解</a>
-    <a href="#sec-2-3">2.3 关键词</a>
-    <a href="#sec-2-4">2.4 视觉机制</a>
+    <a href="#sec-2-3">2.3 关键词与技术栈</a>
+    <a href="#sec-2-4">2.4 渲染技术图鉴</a>
     <a href="#sec-2-5">2.5 细节维度</a>
     <a href="#sec-2-6">2.6 描述升级</a>
-    <a href="#sec-2-7">2.7 实现提示词</a>
+    <a href="#sec-2-7">2.7 四模式提示词</a>
   </nav>
 
   <div class="band-head">
     <h2>第一章：设计总览</h2>
     <span>CHAPTER ONE · 12 SPEC ITEMS (F-01 — F-12)</span>
   </div>
-  <ol class="bp-grid" id="ch1"><li class="bp-cell"><div class="bp-code"><span>F-01</span><span>TYPE</span></div><h3>设计类型</h3><p>一幅适合转译为实时 3D 场景的宽幅科幻海洋环境图，主体为连续流动的乳白海水与双月。</p></li><li class="bp-cell"><div class="bp-code"><span>F-02</span><span>STYLE</span></div><h3>风格</h3><p>写实光照与空间透视承载超现实的白海、双月和粉紫晕染天空，呈克制电影概念图气质。</p></li><li class="bp-cell"><div class="bp-code"><span>F-03</span><span>MOOD</span></div><h3>第一印象</h3><p>辽阔来自低而宽延的海天线，安静来自低饱和宽缓浪面，异星感来自双月与乳白海色。</p></li><li class="bp-cell"><div class="bp-code"><span>F-04</span><span>GRAMMAR</span></div><h3>视觉语言</h3><p>柔和色域之间穿插折线浪脊、局部流痕碎纹、分叉月面脊纹与右上局部云带。</p></li><li class="bp-cell"><div class="bp-code"><span>F-05</span><span>LAYOUT</span></div><h3>布局构图</h3><p>画幅约 2.33∶1，海天线在 44%–45% 高度；双月偏上偏右，右上云带聚细节、左侧舒展留白。</p></li><li class="bp-cell"><div class="bp-code"><span>F-06</span><span>HIERARCHY</span></div><h3>视觉层级</h3><p>双月清晰轮廓居首要焦点，近中景灰紫浪背与右上暗芯云带为次焦点，远海渐隐消融。</p></li><li class="bp-cell"><div class="bp-code"><span>F-07</span><span>COLOR</span></div><h3>色彩系统</h3><p>海面暖灰白受光配蓝灰紫暗坡；天空左暖粉灰、右冷紫蓝、近海玫瑰灰彼此软边渗透。</p></li><li class="bp-cell"><div class="bp-code"><span>F-08</span><span>TYPEFACE</span></div><h3>文字排印</h3><p>画面不含任何文字界面；转为实时 3D 场景时应保持画幅纯净，辅助提示宜默认退隐或支持一键隐藏。</p></li><li class="bp-cell"><div class="bp-code"><span>F-09</span><span>SURFACE</span></div><h3>形状与材质</h3><p>海水由宽缓涌浪、弯曲浪脊与局部短流痕三尺度构成；双月为低饱和岩/尘质大明暗而非光滑金属球。</p></li><li class="bp-cell"><div class="bp-code"><span>F-10</span><span>GRAPHICS</span></div><h3>图像与装饰</h3><p>右上仅少量薄云与淡蓝针尖亮点，无满天繁星、强光束或彩虹色装饰。</p></li><li class="bp-cell"><div class="bp-code"><span>F-11</span><span>MOTION</span></div><h3>动态线索</h3><p>静图不证明真实流速；转译为动态场景时宜采用缓慢推进的多尺度涌浪，保持舒缓安静的节奏。</p></li><li class="bp-cell"><div class="bp-code"><span>F-12</span><span>TAKEAWAY</span></div><h3>学习重点</h3><p>优先锁定大构图、大明暗与“局部集中细节、大片保持安静”的疏密分布，避免满铺均匀噪声。</p></li></ol>
+  <ol class="bp-grid" id="ch1"><li class="bp-cell"><div class="bp-code"><span>F-01</span><span>TYPE</span></div><h3>设计类型</h3><p>一幅适合转译为实时 3D 场景的宽幅科幻海洋环境图，主体为连续流动的乳白海水与双月。</p></li><li class="bp-cell"><div class="bp-code"><span>F-02</span><span>STYLE</span></div><h3>风格</h3><p>写实光照与空间透视承载超现实的白海、双月和粉紫晕染天空，呈克制电影概念图气质。</p></li><li class="bp-cell"><div class="bp-code"><span>F-03</span><span>MOOD</span></div><h3>第一印象</h3><p>辽阔来自低而宽延的海天线，安静来自低饱和宽缓浪面，异星感来自双月与乳白海色。</p></li><li class="bp-cell"><div class="bp-code"><span>F-04</span><span>GRAMMAR</span></div><h3>视觉语言</h3><p>柔和色域之间穿插折线浪脊、局部流痕碎纹、分叉月面脊纹与右上局部云带。</p></li><li class="bp-cell"><div class="bp-code"><span>F-05</span><span>LAYOUT</span></div><h3>布局构图</h3><p>画幅约 2.33∶1，海天线在 44%–45% 高度；双月偏上偏右，右上云带聚细节、左侧舒展留白。</p></li><li class="bp-cell"><div class="bp-code"><span>F-06</span><span>HIERARCHY</span></div><h3>视觉层级</h3><p>双月清晰轮廓居首要焦点，近中景灰紫浪背与右上暗芯云带为次焦点，远海渐隐消融。</p></li><li class="bp-cell"><div class="bp-code"><span>F-07</span><span>COLOR</span></div><h3>色彩系统</h3><p>海面暖灰白受光配蓝灰紫暗坡；天空左暖粉灰、右冷紫蓝、近海玫瑰灰彼此软边渗透。</p></li><li class="bp-cell"><div class="bp-code"><span>F-08</span><span>TYPEFACE</span></div><h3>文字排印</h3><p>画面不含任何文字界面；转为实时 3D 场景时应保持画幅纯净，辅助提示宜默认退隐或支持一键隐藏。</p></li><li class="bp-cell"><div class="bp-code"><span>F-09</span><span>SURFACE</span></div><h3>形状与材质</h3><p>海水由宽缓涌浪、弯曲浪脊与局部短流痕三尺度构成；双月为低饱和岩/尘质大明暗而非光滑金属球。</p></li><li class="bp-cell"><div class="bp-code"><span>F-10</span><span>GRAPHICS</span></div><h3>图像与装饰</h3><p>右上仅少量薄云与淡蓝针尖亮点，无满天繁星、强光束或彩虹色装饰。</p></li><li class="bp-cell"><div class="bp-code"><span>F-11</span><span>MOTION</span></div><h3>动态线索</h3><p>静图不证明真实流速；转译为动态场景时宜采用缓慢推进的多尺度涌浪，保持舒缓安静的节奏。</p></li><li class="bp-cell"><div class="bp-code"><span>F-12</span><span>TAKEAWAY</span></div><h3>学习重点</h3><p>禁用强镜面 SSR 与光滑高光，以高粗糙度柔光菲涅尔、Wrap Diffuse 暗坡与海天共享方向雾锁定氛围。</p></li></ol>
 
   <div class="band-head">
     <h2>第二章：完整设计分析</h2>
@@ -299,57 +355,217 @@ tbody tr:nth-child(even) { background: var(--bg); }
     <section class="mod" id="sec-2-2">
       <div class="mod-bar"><h3><span class="mod-tag">SEC 2.2</span>2. 组件拆解与原图直接标注</h3><span class="mod-coord">ANNOTATED PLATES · 3 VIEW(S)</span></div>
       <div class="plate-tabs" role="tablist" aria-label="切换标注视图"><button class="plate-tab" type="button" role="tab" aria-selected="true" data-target="panel-ws-full">视图 A · 全景白海与构图（1–8）</button><button class="plate-tab" type="button" role="tab" aria-selected="false" data-target="panel-ws-moons">视图 B · 双月表面地貌特写（1–5）</button><button class="plate-tab" type="button" role="tab" aria-selected="false" data-target="panel-ws-sky">视图 C · 幻想晕染天空分层（1–6）</button></div>
-      <div class="plate-view active" id="panel-ws-full" role="tabpanel"><div class="anatomy-stack"><figure class="draft-frame"><svg class="frame-corner corner-tl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-tr" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-bl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-br" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><div class="draft-inner"><img src="../assets/white-sea-annotated.jpg" alt="白海与双月参考图八大区域红框标注"></div><div class="draft-caption"><span>全景 2940×1260（2.33:1），海天线约 44%–45% 高，大月中心 (55.4%, 14.4%)、小月 (64.0%, 15.7%)。</span><a href="../assets/white-sea-annotated.jpg" target="_blank" rel="noopener">查看原尺寸标注图 ↗</a></div><figcaption class="draft-source"><b>SOURCE · 图片来源</b><span>原创环境概念参考图（2940×1260 px），由 Updream Seedance 模型生成。</span></figcaption></figure><table><thead><tr><th>编号</th><th>组件名称</th><th>所属区域</th><th>作用</th><th>可见特征</th></tr></thead><tbody><tr><td class="id-box">01</td><td><strong>左侧天光</strong></td><td>天空左半</td><td>提供柔和暖亮基底</td><td>浅粉灰 <code>#D9CBDE</code>，高明度、极淡横向云气</td></tr><tr><td class="id-box">02</td><td><strong>右上云气与星点</strong></td><td>天空右上</td><td>建立冷暖与纵深</td><td>紫蓝底 <code>#8A7EA9</code>，局部粉紫亮云、暗尘带与弱星点</td></tr><tr><td class="id-box">03</td><td><strong>大月球</strong></td><td>天空主体</td><td>首要视觉焦点</td><td>左上受光亮弧、右上暗区、下部大块浅色盆地</td></tr><tr><td class="id-box">04</td><td><strong>小月球</strong></td><td>天空次主体</td><td>与大月建立节奏</td><td>直径约为大月 46%，略偏右下且明显分离</td></tr><tr><td class="id-box">05</td><td><strong>海天过渡带</strong></td><td>海天交界</td><td>柔化远景边界</td><td>远浪低对比雾化，无锐利直线切割</td></tr><tr><td class="id-box">06</td><td><strong>中景浪脊</strong></td><td>海面中景</td><td>建立方向与体积</td><td>长短不一、略弯曲，亮脊配灰紫背坡 <code>#8A8799</code></td></tr><tr><td class="id-box">07</td><td><strong>近景碎纹</strong></td><td>海面左近</td><td>提供流动材质感</td><td>不规则短流痕与局部小反光，不铺满全水</td></tr><tr><td class="id-box">08</td><td><strong>宽缓浪面及转折</strong></td><td>海面右近</td><td>形成疏密呼吸</td><td>大片柔滑灰白面 <code>#D1CBD2</code>，仅局部边缘折起</td></tr></tbody></table></div></div><div class="plate-view" id="panel-ws-moons" role="tabpanel"><div class="anatomy-split"><figure class="draft-frame"><svg class="frame-corner corner-tl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-tr" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-bl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-br" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><div class="draft-inner"><img src="../assets/white-sea-moons-annotated.jpg" alt="白海大月球表面地貌与明暗五区标注"></div><div class="draft-caption"><span>大月球原图直径约 150px，重点拆解岩/尘质大结构、分叉脊纹与薄大气染色，避免光滑金属球或均匀噪点。</span><a href="../assets/white-sea-moons-annotated.jpg" target="_blank" rel="noopener">查看原尺寸标注图 ↗</a></div><figcaption class="draft-source"><b>SOURCE · 图片来源</b><span>同上 Updream Seedance 模型生成的宽幅概念图（2940×1260 px）之双月区域局部放大标注。</span></figcaption></figure><table><thead><tr><th>编号</th><th>组件名称</th><th>所属区域</th><th>作用</th><th>可见特征</th></tr></thead><tbody><tr><td class="id-box">01</td><td><strong>左侧受光高地</strong></td><td>月面左缘</td><td>确立主光源方向</td><td>暖灰白大亮区，内部保留破碎轮廓而非单一镜面高光</td></tr><tr><td class="id-box">02</td><td><strong>中尺度分叉脊纹</strong></td><td>明暗交界带</td><td>打破光滑球体观感</td><td>断续弧形层纹与分叉脊线，比均匀小坑更具识别度</td></tr><tr><td class="id-box">03</td><td><strong>右上暗色平原</strong></td><td>月面右上</td><td>拉开球体大体积</td><td>大片低饱和蓝灰紫暗区，自然融入右上冷色天空</td></tr><tr><td class="id-box">04</td><td><strong>下部浅色盆地</strong></td><td>月面中下</td><td>平衡暗区重量</td><td>中性浅灰大块面，边界不规则非标准圆斑</td></tr><tr><td class="id-box">05</td><td><strong>下缘薄大气染边</strong></td><td>月面底缘</td><td>衔接天空环境光</td><td>极克制的薄反光与大气染色，轮廓干净无厚光环或锯齿</td></tr></tbody></table></div></div><div class="plate-view" id="panel-ws-sky" role="tabpanel"><div class="anatomy-stack"><figure class="draft-frame"><svg class="frame-corner corner-tl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-tr" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-bl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-br" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><div class="draft-inner"><img src="../assets/white-sea-sky-annotated.jpg" alt="白海天空软边叠色与云带六区标注"></div><div class="draft-caption"><span>天空约占上方四成多，左侧舒展留白、右上集中云带细节，软边叠色避免硬轮廓或横贯银河。</span><a href="../assets/white-sea-sky-annotated.jpg" target="_blank" rel="noopener">查看原尺寸标注图 ↗</a></div><figcaption class="draft-source"><b>SOURCE · 图片来源</b><span>同上 Updream Seedance 模型生成的宽幅概念图（2940×1260 px）之天空区域分层标注。</span></figcaption></figure><table><thead><tr><th>编号</th><th>组件名称</th><th>所属区域</th><th>作用</th><th>可见特征</th></tr></thead><tbody><tr><td class="id-box">01</td><td><strong>左暖粉灰舒展区</strong></td><td>天空左中</td><td>提供安静呼吸感</td><td>宽缓过渡的浅粉灰雾，不平均塞满云朵</td></tr><tr><td class="id-box">02</td><td><strong>上中冷蓝过渡</strong></td><td>双月左侧</td><td>衔接暖左与冷右</td><td>偏冷蓝灰紫软边渗入，保持低对比</td></tr><tr><td class="id-box">03</td><td><strong>右上主云带</strong></td><td>小月右侧</td><td>天空次焦点与空间感</td><td>同时具备暗芯、亮雾与少量较清晰云带边缘</td></tr><tr><td class="id-box">04</td><td><strong>中下玫瑰灰薄雾</strong></td><td>海天上方</td><td>缓冲海面与高空色差</td><td>暖玫瑰灰横向轻抹，向下柔和收敛</td></tr><tr><td class="id-box">05</td><td><strong>海平线统一雾带</strong></td><td>海天交界</td><td>消除接缝色差</td><td>海面与天空共享方向雾色，远处对比度同步衰减</td></tr><tr><td class="id-box">06</td><td><strong>局部淡蓝亮点</strong></td><td>云带上方</td><td>极克制星点点缀</td><td>仅少量淡蓝光斑与针尖亮点，绝不喧宾夺主</td></tr></tbody></table></div></div>
+      <div class="plate-view active" id="panel-ws-full" role="tabpanel"><div class="anatomy-stack"><figure class="draft-frame"><svg class="frame-corner corner-tl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-tr" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-bl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-br" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><div class="draft-inner"><img src="../assets/white-sea-annotated.jpg" alt="白海与双月参考图八大区域红框标注"></div><div class="draft-caption"><span>全景 2940×1260（2.33:1），海天线约 44%–45% 高，大月中心 (55.4%, 14.4%)、小月 (64.0%, 15.7%)。</span><a href="../assets/white-sea-annotated.jpg" target="_blank" rel="noopener">查看原尺寸标注图 ↗</a></div><figcaption class="draft-source"><b>SOURCE · 图片来源</b><span>原创环境概念参考图（2940×1260 px），由 Updream Seedance 模型生成。</span></figcaption></figure><table><thead><tr><th>编号</th><th>组件名称</th><th>所属区域</th><th>作用</th><th>可见特征</th></tr></thead><tbody><tr><td class="id-box">01</td><td><strong>左侧天光</strong></td><td>天空左半</td><td>提供柔和暖亮基底</td><td>浅粉灰 <code>#D9CBDE</code>，高明度、极淡横向云气</td></tr><tr><td class="id-box">02</td><td><strong>右上云气与星点</strong></td><td>天空右上</td><td>建立冷暖与纵深</td><td>紫蓝底 <code>#8A7EA9</code>，局部粉紫亮云、暗尘带与弱星点</td></tr><tr><td class="id-box">03</td><td><strong>大月球</strong></td><td>天空主体</td><td>首要视觉焦点</td><td>左上受光亮弧、右上暗区、下部大块浅色盆地</td></tr><tr><td class="id-box">04</td><td><strong>小月球</strong></td><td>天空次主体</td><td>与大月建立节奏</td><td>直径约为大月 46%，略偏右下且明显分离</td></tr><tr><td class="id-box">05</td><td><strong>海天过渡带</strong></td><td>海天交界</td><td>柔化远景边界</td><td>远浪低对比雾化，无锐利直线切割</td></tr><tr><td class="id-box">06</td><td><strong>中景浪脊</strong></td><td>海面中景</td><td>建立方向与体积</td><td>长短不一、略弯曲，亮脊配灰紫背坡 <code>#8A8799</code></td></tr><tr><td class="id-box">07</td><td><strong>近景碎纹</strong></td><td>海面左近</td><td>提供流动材质感</td><td>不规则短流痕与局部小反光，不铺满全水</td></tr><tr><td class="id-box">08</td><td><strong>宽缓浪面及转折</strong></td><td>海面右近</td><td>形成疏密呼吸</td><td>大片柔滑灰白面 <code>#D1CBD2</code>，仅局部边缘折起</td></tr></tbody></table></div></div>
+      <div class="plate-view" id="panel-ws-moons" role="tabpanel"><div class="anatomy-split"><figure class="draft-frame"><svg class="frame-corner corner-tl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-tr" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-bl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-br" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><div class="draft-inner"><img src="../assets/white-sea-moons-annotated.jpg" alt="白海大月球表面地貌与明暗五区标注"></div><div class="draft-caption"><span>大月球原图直径约 150px，重点拆解岩/尘质大结构、分叉脊纹与薄大气染色，避免光滑金属球或均匀噪点。</span><a href="../assets/white-sea-moons-annotated.jpg" target="_blank" rel="noopener">查看原尺寸标注图 ↗</a></div><figcaption class="draft-source"><b>SOURCE · 图片来源</b><span>同上 Updream Seedance 模型生成的宽幅概念图（2940×1260 px）之双月区域局部放大标注。</span></figcaption></figure><table><thead><tr><th>编号</th><th>组件名称</th><th>所属区域</th><th>作用</th><th>可见特征</th></tr></thead><tbody><tr><td class="id-box">01</td><td><strong>左侧受光高地</strong></td><td>月面左缘</td><td>确立主光源方向</td><td>暖灰白大亮区，内部保留破碎轮廓而非单一镜面高光</td></tr><tr><td class="id-box">02</td><td><strong>中尺度分叉脊纹</strong></td><td>明暗交界带</td><td>打破光滑球体观感</td><td>断续弧形层纹与分叉脊线，比均匀小坑更具识别度</td></tr><tr><td class="id-box">03</td><td><strong>右上暗色平原</strong></td><td>月面右上</td><td>拉开球体大体积</td><td>大片低饱和蓝灰紫暗区，自然融入右上冷色天空</td></tr><tr><td class="id-box">04</td><td><strong>下部浅色盆地</strong></td><td>月面中下</td><td>平衡暗区重量</td><td>中性浅灰大块面，边界不规则非标准圆斑</td></tr><tr><td class="id-box">05</td><td><strong>下缘薄大气染边</strong></td><td>月面底缘</td><td>衔接天空环境光</td><td>极克制的薄反光与大气染色，轮廓干净无厚光环或锯齿</td></tr></tbody></table></div></div>
+      <div class="plate-view" id="panel-ws-sky" role="tabpanel"><div class="anatomy-stack"><figure class="draft-frame"><svg class="frame-corner corner-tl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-tr" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-bl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-br" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><div class="draft-inner"><img src="../assets/white-sea-sky-annotated.jpg" alt="白海天空软边叠色与云带六区标注"></div><div class="draft-caption"><span>天空约占上方四成多，左侧舒展留白、右上集中云带细节，软边叠色避免硬轮廓或横贯银河。</span><a href="../assets/white-sea-sky-annotated.jpg" target="_blank" rel="noopener">查看原尺寸标注图 ↗</a></div><figcaption class="draft-source"><b>SOURCE · 图片来源</b><span>同上 Updream Seedance 模型生成的宽幅概念图（2940×1260 px）之天空区域分层标注。</span></figcaption></figure><table><thead><tr><th>编号</th><th>组件名称</th><th>所属区域</th><th>作用</th><th>可见特征</th></tr></thead><tbody><tr><td class="id-box">01</td><td><strong>左暖粉灰舒展区</strong></td><td>天空左中</td><td>提供安静呼吸感</td><td>宽缓过渡的浅粉灰雾，不平均塞满云朵</td></tr><tr><td class="id-box">02</td><td><strong>上中冷蓝过渡</strong></td><td>双月左侧</td><td>衔接暖左与冷右</td><td>偏冷蓝灰紫软边渗入，保持低对比</td></tr><tr><td class="id-box">03</td><td><strong>右上主云带</strong></td><td>小月右侧</td><td>天空次焦点与空间感</td><td>同时具备暗芯、亮雾与少量较清晰云带边缘</td></tr><tr><td class="id-box">04</td><td><strong>中下玫瑰灰薄雾</strong></td><td>海天上方</td><td>缓冲海面与高空色差</td><td>暖玫瑰灰横向轻抹，向下柔和收敛</td></tr><tr><td class="id-box">05</td><td><strong>海平线统一雾带</strong></td><td>海天交界</td><td>消除接缝色差</td><td>海面与天空共享方向雾色，远处对比度同步衰减</td></tr><tr><td class="id-box">06</td><td><strong>局部淡蓝亮点</strong></td><td>云带上方</td><td>极克制星点点缀</td><td>仅少量淡蓝光斑与针尖亮点，绝不喧宾夺主</td></tr></tbody></table></div></div>
     </section>
 
     <section class="mod" id="sec-2-3">
-      <div class="mod-bar"><h3><span class="mod-tag">SEC 2.3</span>3. 风格归类与检索关键词</h3><span class="mod-coord">CLICK TAG TO FILTER ARCHIVE</span></div>
-      <div class="kw-grid"><div class="kw-card"><h4>STYLE · 风格与流派</h4><div class="kw-tags"><a class="kw-tag" href="../?tag=超现实科幻">超现实科幻</a><a class="kw-tag" href="../?tag=电影环境概念">电影环境概念</a><a class="kw-tag" href="../?tag=异星海洋场景">异星海洋场景</a></div><p>克制的超现实电影环境概念图（Cinematic Environment Concept），以空气透视与宽画幅低机位确立空间感。</p></div><div class="kw-card"><h4>TECHNIQUE · 视觉技法</h4><div class="kw-tags"><a class="kw-tag" href="../?tag=空气透视">空气透视</a><a class="kw-tag" href="../?tag=明亮低饱和">明亮低饱和</a><a class="kw-tag" href="../?tag=乳白多尺度涌浪">乳白多尺度涌浪</a><a class="kw-tag" href="../?tag=湿画软边晕染">湿画软边晕染</a><a class="kw-tag" href="../?tag=天体大明暗分层">天体大明暗分层</a></div><p>三尺度波浪（宽缓涌浪 + 弯曲折线浪脊 + 局部短流痕）、双月颜色/凹凸/光照分离控制、天空湿画软边叠色。</p></div><div class="kw-card"><h4>MOOD · 情绪氛围</h4><div class="kw-tags"><a class="kw-tag" href="../?tag=寂静辽阔">寂静辽阔</a><a class="kw-tag" href="../?tag=异世界空灵">异世界空灵</a><a class="kw-tag" href="../?tag=克制柔和">克制柔和</a></div><p>寂静、辽阔、柔和但不空洞的异星海洋氛围。</p></div></div>
-      <p><strong>推荐检索组合：</strong><code>milky white ocean swells twin moons cinematic environment</code> · <code>lavender pink overcast sky atmospheric perspective</code> · <code>low-contrast rocky moon terminator diffuse atmosphere</code></p>
+      <div class="mod-bar"><h3><span class="mod-tag">SEC 2.3</span>3. 风格归类与渲染技术关键词</h3><span class="mod-coord">STYLE · TECH STACK · GRAMMAR · MOOD</span></div>
+      <div class="kw-grid">
+        <div class="kw-card"><h4>STYLE · 风格与流派</h4><div class="kw-tags"><a class="kw-tag" href="../?tag=超现实科幻">超现实科幻</a><a class="kw-tag" href="../?tag=电影环境概念">电影环境概念</a><a class="kw-tag" href="../?tag=异星海洋场景">异星海洋场景</a></div><p>克制的超现实电影环境概念图（Cinematic Environment Concept），以空气透视与宽画幅低机位确立空间感。</p></div>
+        <div class="kw-card tech-stack"><h4>TECH STACK · 风格生成技术</h4><div class="kw-tags"><a class="kw-tag" href="../?tag=High-Roughness Soft Fresnel">High-Roughness Soft Fresnel</a><a class="kw-tag" href="../?tag=Wrap Diffuse Shading">Wrap Diffuse Shading</a><a class="kw-tag" href="../?tag=Specular Anti-Aliasing">Specular Anti-Aliasing</a><a class="kw-tag" href="../?tag=Oren-Nayar Matte Diffuse">Oren-Nayar Matte Diffuse</a><a class="kw-tag" href="../?tag=Directional Height Fog">Directional Height Fog</a><a class="kw-tag" href="../?tag=ACES Filmic Tone Mapping">ACES Filmic Tone Mapping</a></div><p>决定“不透明乳白海 + 粉质双月 + 无接缝粉紫薄雾”的实时着色核心，并明确划出应禁用的镜面反射与底层的引擎边界。</p></div>
+        <div class="kw-card"><h4>GRAMMAR · 视觉表现手法</h4><div class="kw-tags"><a class="kw-tag" href="../?tag=空气透视">空气透视</a><a class="kw-tag" href="../?tag=明亮低饱和">明亮低饱和</a><a class="kw-tag" href="../?tag=乳白多尺度涌浪">乳白多尺度涌浪</a><a class="kw-tag" href="../?tag=湿画软边晕染">湿画软边晕染</a><a class="kw-tag" href="../?tag=天体大明暗分层">天体大明暗分层</a></div><p>三尺度波浪（宽缓涌浪 + 弯曲折线浪脊 + 局部短流痕）、双月大明暗构型、天空湿画软边叠色与左松右密节奏。</p></div>
+        <div class="kw-card"><h4>MOOD · 情绪氛围</h4><div class="kw-tags"><a class="kw-tag" href="../?tag=寂静辽阔">寂静辽阔</a><a class="kw-tag" href="../?tag=异世界空灵">异世界空灵</a><a class="kw-tag" href="../?tag=克制柔和">克制柔和</a></div><p>寂静、辽阔、柔和但不空洞的异星海洋氛围。</p></div>
+      </div>
+      <p><strong>推荐检索组合：</strong><code>opaque milky ocean shader wrap diffuse soft fresnel</code> · <code>specular anti-aliasing distant ocean normal mip</code> · <code>oren-nayar matte moon terminator directional height fog</code></p>
     </section>
 
     <section class="mod" id="sec-2-4">
-      <div class="mod-bar"><h3><span class="mod-tag">SEC 2.4</span>4. 视觉语言与作用机制</h3><span class="mod-coord">TOKENS &amp; CAUSAL CHAINS</span></div>
+      <div class="mod-bar"><h3><span class="mod-tag">SEC 2.4</span>4. 渲染技术图鉴与作用机制</h3><span class="mod-coord">LOOK-DEV STACK · TOKENS · CAUSAL CHAINS</span></div>
       <div class="chip-row"><div class="chip-item"><span class="chip-sq" style="background:#D9CBDE"></span><div><b>#D9CBDE</b><span>左侧暖粉灰天光 · 实测</span></div></div><div class="chip-item"><span class="chip-sq" style="background:#8A7EA9"></span><div><b>#8A7EA9</b><span>右上紫蓝冷天区 · 实测</span></div></div><div class="chip-item"><span class="chip-sq" style="background:#D1CBD2"></span><div><b>#D1CBD2</b><span>白海暖灰白亮面 · 实测</span></div></div><div class="chip-item"><span class="chip-sq" style="background:#8A8799"></span><div><b>#8A8799</b><span>中景灰紫暗浪背 · 实测</span></div></div><div class="chip-item"><span class="chip-sq" style="background:#C7C0C5"></span><div><b>#C7C0C5</b><span>下半海面主基调 · 实测</span></div></div></div>
-      <div class="flow-row"><div class="flow-node"><small>TECHNIQUE · 三尺度海面</small>宽缓起伏定空间 + 长短弯曲浪脊定节奏 + 仅在部分近景坡加短流痕</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>EFFECT · 产生效果</small>既保持大片平滑呼吸感又有流动材质说服力</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>ROLE · 整体作用</small>避免均匀正弦圆包或满铺细噪声把水变成织物</div></div><div class="flow-row"><div class="flow-node"><small>TECHNIQUE · 左暖右冷晕染</small>左侧浅粉灰 <code>#D9CBDE</code> 向右上紫蓝 <code>#8A7EA9</code> 软边渗透，细节集中于右上云带</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>EFFECT · 产生效果</small>天空柔和安静却具备明暗纵深与冷暖张力</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>ROLE · 整体作用</small>衬托双月清晰轮廓，同时让海面与天空共享同一方向雾色</div></div><div class="flow-row"><div class="flow-node"><small>TECHNIQUE · 双月分明暗</small>先立左侧暖灰白亮区、右上蓝灰暗区与下部浅盆地，再补中尺度脊纹</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>EFFECT · 产生效果</small>近看有岩尘质感、远看体积扎实且不抢镜</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>ROLE · 整体作用</small>避免程序高光造出光滑塑料/金属球或满球均匀麻点</div></div>
+
+      <div class="tech-stack-wrap">
+        <div class="tech-block-head">
+          <h4>LOOK-DEV &amp; RENDERING TECH STACK · 3D 着色与管线技术图鉴</h4>
+          <div class="tech-legend">
+            <span class="leg-look">LOOK · 光学与着色表现</span>
+            <span class="leg-pipe">PIPELINE · 渲染管线选型</span>
+            <span class="leg-eng">ENGINE · 底层算力边界</span>
+          </div>
+        </div>
+        <div class="tech-stack-list">
+          <article class="tech-row">
+            <div class="tech-aside"><div class="tech-visual tone-look"><span class="tech-visual-num">01</span><span class="tech-visual-layer">LOOK · OPTICS</span><span class="tech-visual-bar"></span></div></div>
+            <div>
+              <div class="tech-eyebrow"><span class="t-no">01</span><span class="t-sep">/</span><span class="t-cat">DESCRIBE THE LOOK · REFLECTIONS</span></div>
+              <h5 class="tech-title">High-Roughness Soft Fresnel <small>高粗糙度柔光菲涅尔（刻意禁用镜面 SSR）</small></h5>
+              <p class="tech-desc">菲涅尔效应（Fresnel）会让水面在低掠射角反射更强天光；这里通过高粗糙度把反射扩散为柔和的乳白粉灰泛光，保留海面受光方向感而不出现镜面级倒影。</p>
+              <dl class="tech-kv">
+                <dt>IN REF</dt><dd>整个白海呈不透明哑光乳白色（<code>#D1CBD2</code> / <code>#C7C0C5</code>），近景局部浪坡仅有柔和微亮流痕，海面完全不倒映出清晰的双月或云带轮廓。</dd>
+                <dt>PIPELINE</dt><dd>水体材质高 <code>Roughness (0.60–0.76)</code>、<code>Metallic = 0</code>，仅采样低频天空 IBL / Reflection Probe 形成掠射柔光；局部近景流痕遮罩微降粗糙度至 <code>0.44</code>。</dd>
+                <dt class="k-avoid">AVOID</dt><dd><strong>严禁开启强镜面 <code>Planar Reflections</code>、<code>Mirror SSR</code> 或低粗糙度 <code>Glossy Reflections</code></strong>——那会把牛奶质感的异星海瞬间变成普通写实镜面水体。</dd>
+                <dt class="k-try">TRY</dt><dd class="v-try"><span>opaque matte milky-white ocean swells with soft grazing Fresnel sky sheen on select foreground slopes, zero sharp mirror reflections</span><button class="try-copy-btn" type="button" onclick="copyInline(this)">COPY</button></dd>
+              </dl>
+              <details class="tech-more">
+                <summary>展开参数建议与 ENGINE 底层边界（SSR / Hi-Z / BVH）</summary>
+                <div class="tech-more-body">
+                  <p><strong>参数参考：</strong><code>Specular</code> 系数压低至 <code>0.25–0.35</code>；环境反射只取天空漫射与低频球谐/粗糙 Cubemap 级联。</p>
+                  <p><strong>ENGINE 边界（非美学层）：</strong>由于这套风格主动压制镜面倒影，实时引擎<strong>完全不需要</strong> <code>Hi-Z SSR</code>、<code>RT Reflections</code> 或 <code>BVH / TLAS / BLAS</code> 光追反射加速结构；省下反射开销反而更容易保住哑光乳白质感与高帧率。</p>
+                </div>
+              </details>
+            </div>
+          </article>
+
+          <article class="tech-row">
+            <div class="tech-aside"><div class="tech-visual tone-pipeline"><span class="tech-visual-num">02</span><span class="tech-visual-layer">PIPELINE · SHADER</span><span class="tech-visual-bar"></span></div></div>
+            <div>
+              <div class="tech-eyebrow"><span class="t-no">02</span><span class="t-sep">/</span><span class="t-cat tone-pipeline">PIPELINE · WAVE SHADING &amp; AA</span></div>
+              <h5 class="tech-title">Wrap Diffuse + Specular Anti-Aliasing <small>包裹漫反射与远景高光抗锯齿</small></h5>
+              <p class="tech-desc">常规漫反射会让背光浪坡发暗死黑，高频法线又会让远景海面闪烁成噪点。用 <code>Wrap Diffuse</code> 把背坡温柔托起成灰紫色，再用 <code>Specular Anti-Aliasing</code> 按像素足迹过滤远处细波，实现“近看有流痕、远看平静”。</p>
+              <dl class="tech-kv">
+                <dt>IN REF</dt><dd>中景浪背稳定落在灰紫 <code>#8A8799</code> 而不发黑；短流痕只出现在局部近景坡，远海随透视自然归于平滑，无锯齿折面与碎光点。</dd>
+                <dt>PIPELINE</dt><dd>多八度非对称 <code>Gerstner / FFT</code> 涌浪位移 + <code>Half-Lambert / Wrap Diffuse</code>（wrap ≈ <code>0.4</code>）+ 基于屏幕导数（<code>dFdx/dFdy</code>）的法线方差/粗糙度抬升（Specular AA）。</dd>
+                <dt class="k-avoid">AVOID</dt><dd>等距正弦包波浪、全水面满铺细密噪点法线、或无距离滤波导致的远景高光频闪（Fireflies / Shimmering）。</dd>
+                <dt class="k-try">TRY</dt><dd class="v-try"><span>multi-scale broad swells with irregular curved crests, soft wrap-lit lavender-gray wave backs, localized short streaks only in foreground slopes, smoothly fading toward the horizon without sparkle noise</span><button class="try-copy-btn" type="button" onclick="copyInline(this)">COPY</button></dd>
+              </dl>
+              <details class="tech-more">
+                <summary>展开 Godot / Unreal 实现细节与性能边界</summary>
+                <div class="tech-more-body">
+                  <p><strong>引擎对应：</strong>Godot 4 Forward+ 开启内置 Roughness Limiter 并在顶点着色器按相机距离衰减高频波幅；Unreal 可结合 <code>Normal to Roughness</code> 贴图滤波与遮罩化近景流痕贴图。</p>
+                  <p><strong>ENGINE 边界：</strong>海面网格采用 Clipmap / CDLOD 还是 Tessellation 属几何调度性能层，只需保证远景网格密度下降时高频位移同步衰减，避免折面。</p>
+                </div>
+              </details>
+            </div>
+          </article>
+
+          <article class="tech-row">
+            <div class="tech-aside"><div class="tech-visual tone-look"><span class="tech-visual-num">03</span><span class="tech-visual-layer">LOOK · MATERIAL</span><span class="tech-visual-bar"></span></div></div>
+            <div>
+              <div class="tech-eyebrow"><span class="t-no">03</span><span class="t-sep">/</span><span class="t-cat">DESCRIBE THE LOOK · PLANETARY DIFFUSE</span></div>
+              <h5 class="tech-title">Oren-Nayar Matte Diffuse &amp; Thin Rim Tint <small>粉质岩尘漫反射与极薄大气染边</small></h5>
+              <p class="tech-desc">粗糙岩尘天体在光照下不会像光滑塑料球那样产生集中高光点，而是呈现 <code>Oren-Nayar</code> 式的平展粉质漫反射，暗区自然融入背景天色，下缘仅吃极薄一层大气散射染边。</p>
+              <dl class="tech-kv">
+                <dt>IN REF</dt><dd>大小双月（半径比 2.16∶1）先立左暖亮区、右上蓝灰暗区与下部浅色盆地，再叠中尺度分叉脊纹；轮廓边缘干净无厚发光晕。</dd>
+                <dt>PIPELINE</dt><dd>反照率大块明暗遮罩与分叉脊纹法线贴图分离 + <code>Oren-Nayar</code>（或高粗糙度 <code>Roughness &gt;= 0.92, Specular &lt;= 0.05</code>）着色 + 极窄下缘天空散射混色。</dd>
+                <dt class="k-avoid">AVOID</dt><dd>光滑介电质/金属球 <code>GGX</code> 镜面亮斑、满球均匀噪点麻坑、或给月球套厚重发光外圈。</dd>
+                <dt class="k-try">TRY</dt><dd class="v-try"><span>matte dusty rocky twin moons with zero glossy specular highlights, broad irregular pale basins and cool blue-gray shadowed maria, fine bifurcated surface ridges, and a whisper-thin lower atmospheric sky tint</span><button class="try-copy-btn" type="button" onclick="copyInline(this)">COPY</button></dd>
+              </dl>
+              <details class="tech-more">
+                <summary>展开构图与材质分离说明</summary>
+                <div class="tech-more-body">
+                  <p><strong>大明暗优先于微纹理：</strong>先用低频 Albedo 块面确立左侧受光高地、右上暗平原与下部浅盆地，再叠中尺度弧形分叉脊纹，确保在 2.33∶1 远机位下依旧体积扎实。</p>
+                </div>
+              </details>
+            </div>
+          </article>
+
+          <article class="tech-row">
+            <div class="tech-aside"><div class="tech-visual tone-pipeline"><span class="tech-visual-num">04</span><span class="tech-visual-layer">PIPELINE · FOG &amp; POST</span><span class="tech-visual-bar"></span></div></div>
+            <div>
+              <div class="tech-eyebrow"><span class="t-no">04</span><span class="t-sep">/</span><span class="t-cat tone-pipeline">PIPELINE · ATMOSPHERE &amp; TONEMAPPING</span></div>
+              <h5 class="tech-title">Unified Directional Height Fog &amp; ACES Filmic <small>海天共享方向雾与克制电影色调映射</small></h5>
+              <p class="tech-desc">远海与天穹必须共享同一套随水平方位角变化的方向雾色函数（左暖粉灰 <code>#D9CBDE</code> 渐变为右上紫蓝 <code>#8A7EA9</code>），再由单次 ACES/AgX 色调映射把画面稳在明亮低饱和的安静区间。</p>
+              <dl class="tech-kv">
+                <dt>IN REF</dt><dd>44%–45% 高度处的海天线自然消融无接缝；云带细节集中于小月右侧，左侧整片天空保持舒展软边留白。</dd>
+                <dt>PIPELINE</dt><dd>天空球与海面片元共享同一方向雾色采样函数（Directional In-Scattering Height Fog）+ 右上局部软边域扭曲云层 + 最终合成层单次 <code>ACES / AgX Filmic</code> 输出（禁用高强 Bloom）。</dd>
+                <dt class="k-avoid">AVOID</dt><dd>固定单色雾导致海天交界割裂、自定义 Shader 内重复做 Gamma/Tonemap 造成发灰洗白、或让云朵平均铺满整个天穹。</dd>
+                <dt class="k-try">TRY</dt><dd class="v-try"><span>luminous low-saturation pastel atmosphere where distant ocean melts seamlessly into a left-warm pink-gray to right-cool periwinkle horizon haze, soft watercolor-edged clouds clustered only in the upper right, gentle filmic tone curve</span><button class="try-copy-btn" type="button" onclick="copyInline(this)">COPY</button></dd>
+              </dl>
+              <details class="tech-more">
+                <summary>展开 HDR 色彩管线防坑要点</summary>
+                <div class="tech-more-body">
+                  <p><strong>严禁二次色调映射：</strong>在 Godot 4 Forward+ / Unreal 线性 HDR 管线中，自定义天空球与白海 Shader 须直接输出线性空间颜色，由引擎最终 Composite Pass 统一执行一次 ACES / AgX 与 sRGB 编码。</p>
+                </div>
+              </details>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="flow-row"><div class="flow-node"><small>TECHNIQUE · 三尺度海面</small>宽缓起伏定空间 + 长短弯曲浪脊定节奏 + 仅在部分近景坡加短流痕</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>EFFECT · 产生效果</small>既保持大片平滑呼吸感又有流动材质说服力</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>ROLE · 整体作用</small>避免均匀正弦圆包或满铺细噪声把水变成织物</div></div>
+      <div class="flow-row"><div class="flow-node"><small>TECHNIQUE · 左暖右冷晕染</small>左侧浅粉灰 <code>#D9CBDE</code> 向右上紫蓝 <code>#8A7EA9</code> 软边渗透，细节集中于右上云带</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>EFFECT · 产生效果</small>天空柔和安静却具备明暗纵深与冷暖张力</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>ROLE · 整体作用</small>衬托双月清晰轮廓，同时让海面与天空共享同一方向雾色</div></div>
+      <div class="flow-row"><div class="flow-node"><small>TECHNIQUE · 双月分明暗</small>先立左侧暖灰白亮区、右上蓝灰暗区与下部浅盆地，再补中尺度脊纹</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>EFFECT · 产生效果</small>近看有岩尘质感、远看体积扎实且不抢镜</div><div class="flow-arr"><span class="sr-only">→</span><svg class="double-leader" viewBox="0 0 36 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="12" r="2"/><path d="M5 9h25M5 15h25M25 4l8 8-8 8"/></svg></div><div class="flow-node"><small>ROLE · 整体作用</small>避免程序高光造出光滑塑料/金属球或满球均匀麻点</div></div>
     </section>
 
     <section class="mod" id="sec-2-5">
       <div class="mod-bar"><h3><span class="mod-tag">SEC 2.5</span>5. 容易忽略的描述维度</h3><span class="mod-coord">RHYTHM · INTERACTION · BOUNDARY</span></div>
-      <p><strong>静图与实时运动的边界：</strong>单张静图无法证明海浪流速、云移速度或月球自转；转为实时 3D 场景时应将运动显式视为氛围设计假设，并保留固定机位与暂停检视能力。</p><p><strong>远景网格过滤：</strong>实时海洋在远景网格变稀时需按顶点间距过滤高频细浪，避免出现折面与碎斑；远海与天空共享同一方向雾色可消除海天接缝。</p>
+      <p><strong>静图与实时运动的边界：</strong>单张静图无法证明海浪流速、云移速度或月球自转；转为实时 3D 场景时应将运动显式视为氛围设计假设，并保留固定机位与暂停检视能力。</p><p><strong>远景网格过滤：</strong>实时海洋在远景网格变稀时需按顶点间距过滤高频细浪并启用 Specular Anti-Aliasing，避免出现折面与碎闪；远海与天空共享同一方向雾色可消除海天接缝。</p>
     </section>
 
     <section class="mod" id="sec-2-6">
       <div class="mod-bar"><h3><span class="mod-tag">SEC 2.6</span>6. 教你准确描述这种风格</h3><span class="mod-coord">VOCABULARY UPGRADE</span></div>
-      <div class="rw-grid"><div class="rw-card"><span class="v">模糊：“浪更像参考图”</span><span class="s">具体：保持低机位与宽缓水面，让中景浪脊长短不一、略弯曲，亮脊下出现清楚但不发黑的灰紫色背坡。</span></div><div class="rw-card"><span class="v">模糊：“细节再多一点”</span><span class="s">具体：只在部分近景浪坡增加短流痕与断续小反光，保留大片平滑水面，远处细节随雾化逐渐消隐。</span></div><div class="rw-card"><span class="v">模糊：“天空梦幻一点”</span><span class="s">具体：左侧保持浅粉灰舒展留白，右上降到紫蓝色，在小月球右侧加入带暗芯与亮雾的局部粉紫薄云与少量弱星点。</span></div><div class="rw-card"><span class="v">模糊：“月球真实一点”</span><span class="s">具体：先铺左侧亮弧、右上暗区与下部不规则浅色盆地，再叠中尺度分叉脊纹，不要均匀撒满小颗粒或拉出光滑金属高光。</span></div></div>
+      <div class="rw-grid"><div class="rw-card"><span class="v">模糊：“浪更像参考图”</span><span class="s">具体：保持低机位与不透明高粗糙度水面，禁用强镜面反射；用 Wrap Diffuse 让弯曲浪脊下的背坡呈柔和灰紫而不发黑。</span></div><div class="rw-card"><span class="v">模糊：“细节再多一点”</span><span class="s">具体：只在部分近景浪坡叠加短流痕法线与微降粗糙度，保留大片平滑水面，远景通过 Specular AA 随雾化平滑消隐。</span></div><div class="rw-card"><span class="v">模糊：“天空梦幻一点”</span><span class="s">具体：左侧保持浅粉灰 (#D9CBDE) 舒展留白，右上沉降至紫蓝 (#8A7EA9)，仅在小月右侧叠软边薄云，并让海天共享方向雾色。</span></div><div class="rw-card"><span class="v">模糊：“月球真实一点”</span><span class="s">具体：用 Oren-Nayar 粉质哑光漫反射替代镜面高光，先铺左亮弧、右暗区与下部不规则盆地，再叠中尺度分叉脊纹。</span></div></div>
       <div class="guard-3">
-        <div><b>KEEP · 最值得保留</b>白海多尺度起伏与局部疏密；2.33∶1 宽幅下双月位置与 2.16∶1 半径比；左暖右冷且海天共享雾色的色调关系。</div>
+        <div><b>KEEP · 最值得保留</b>高粗糙度乳白多尺度涌浪与局部疏密；2.33∶1 宽幅下双月位置与 2.16∶1 半径比；左暖右冷且海天共享方向雾的色调关系。</div>
         <div><b>FLEX · 可按场景替换</b>镜头漫游速度、天空云带局部形态种子、月球次级脊纹分布，以及可选的近景观察机位。</div>
-        <div class="danger"><b>GUARDRAIL · 不可触碰底线</b>把海面改成强镜面反射、让云气均匀铺满整片天空、让波峰高度完全一致、或把月球做成均匀噪点光滑球，都会毁掉原图气质。</div>
+        <div class="danger"><b>GUARDRAIL · 不可触碰底线</b>把海面改成强镜面 SSR/Planar 反射、让云气均匀铺满整片天空、波峰等高重复、或把月球做成光滑金属球，都会瞬间毁掉原图气质。</div>
       </div>
     </section>
 
     <section class="mod" id="sec-2-7">
-      <div class="mod-bar"><h3><span class="mod-tag">SEC 2.7</span>7. 可直接复用的实现提示词</h3><span class="mod-coord">EXECUTABLE PROMPT SPEC</span></div>
+      <div class="mod-bar"><h3><span class="mod-tag">SEC 2.7</span>7. 多模式实现提示词（内容与渲染技术解耦）</h3><span class="mod-coord">4-MODE PROMPT CONSOLE · CLICK TAB TO COPY</span></div>
       <div class="prompt-bp">
         <svg class="frame-corner corner-tl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-tr" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-bl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg><svg class="frame-corner corner-br" viewBox="0 0 24 24" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M1 21V8L8 1H21M7 15V8h8"/></svg>
-        <button class="copy-btn" type="button" onclick="copyPrompt(this)">COPY</button>
-        <pre class="prompt-content" id="impl-prompt">在实时 3D 引擎（如 Godot 4 Forward+ 或 Unreal）中构建可漫游的“白海与双月”超现实海洋环境。
+        <div class="prompt-bar">
+          <div class="prompt-tabs" role="tablist" aria-label="提示词模式">
+            <button class="prompt-tab" type="button" role="tab" aria-selected="true" data-prompt-tab="full">完整复现 · FULL SPEC</button>
+            <button class="prompt-tab" type="button" role="tab" aria-selected="false" data-prompt-tab="style">纯风格技术包 · 可换主体</button>
+            <button class="prompt-tab" type="button" role="tab" aria-selected="false" data-prompt-tab="engine">Godot / Unreal 管线版</button>
+            <button class="prompt-tab" type="button" role="tab" aria-selected="false" data-prompt-tab="t2i">生图视觉转译 · T2I</button>
+          </div>
+          <button class="copy-btn" type="button" onclick="copyPrompt(this)">COPY ACTIVE</button>
+        </div>
 
-【构图与尺度】2.33∶1 宽画幅，低机位平视海面，海天线约在画面 44%–45% 高度；大月球中心约 (55.4%, 14.4%)，小月球约 (64.0%, 15.7%)，半径比例约 2.16∶1，两者清晰分离。主画面保持无文字干扰，辅助提示默认隐藏或支持一键开关。
+        <div class="prompt-pane active" data-prompt-pane="full" role="tabpanel">
+          <p class="prompt-note">完整复现规范：整合构图尺度、场景元素与实时 3D 渲染着色技术栈，适合直接交付场景搭建或复现验证。</p>
+          <pre class="prompt-content" id="impl-prompt">在实时 3D 引擎（Godot 4 Forward+ 或 Unreal）中构建可漫游的“白海与双月”超现实海洋环境（P0 锁定哑光乳白着色与海天无接缝雾化，P1 锁定三尺度涌浪与双月岩尘地貌）。
 
-【白海材质与波形】不透明乳白色海水，采用三尺度连续涌浪：宽缓大起伏 + 长短不一且略弯曲的折线浪脊 + 仅分布于部分近景浪坡的短流痕与微白沫。受光面偏暖灰白 (#D1CBD2)，背坡偏蓝灰紫 (#8A8799)，远处对比度随海天共享方向雾色自然衰减，并按网格密度过滤高频细浪，避免远景出现折面与碎斑。
+【画面主体与构图】
+- 2.33∶1 宽画幅低机位平视海面，海天线约在画面 44%–45% 高度；大月球中心约 (55.4%, 14.4%)，小月球约 (64.0%, 15.7%)，半径比例约 2.16∶1，两者清晰分离。画面无岸线、人物、船只或常驻文字。
 
-【天空与双月】天空左侧浅粉灰 (#D9CBDE) 保持舒展留白，右上沉降至冷紫蓝 (#8A7EA9)，在小月球右侧以软边叠色布局局部粉紫薄云（含暗芯、亮雾与少量弱星点）。双月以球面反照率与法线分离控制：先确立左暖亮区、右上蓝灰暗区与下部浅色盆地，再叠中尺度分叉脊纹与极薄的大气染边，杜绝光滑塑料高光与满球均匀噪点。
+【风格生成与渲染技术栈（Look-Dev Stack）】
+- 白海反射与着色：采用不透明高粗糙度材质（Roughness 0.60–0.76, Metallic 0），以极弱低频天空 IBL 柔光菲涅尔（Soft Fresnel）表现掠射泛光；明确禁用强镜面 SSR / Planar Reflections。受光面暖灰白 (#D1CBD2)，用 Wrap Diffuse（wrap ≈ 0.4）托起灰紫背坡 (#8A8799) 避免发黑。
+- 波形与抗锯齿：3–5 组非对齐方向 Gerstner/FFT 涌浪叠加弯曲折线浪脊，仅在部分近景坡叠加短流痕法线与微降粗糙度；远景按距离衰减高频波幅并启用 Specular Anti-Aliasing 防止折面与闪烁。
+- 双月着色：球面反照率大明暗块面（左暖亮、右蓝灰暗、下浅盆地）与中尺度分叉脊纹法线分离驱动，使用 Oren-Nayar 粉质哑光漫反射（无光滑高光）配极薄下缘天空染边。
+- 天空、雾效与后期：左侧浅粉灰 (#D9CBDE) 舒展留白、右上紫蓝 (#8A7EA9) 局部叠软边薄云与极少微星；海面与天穹共享同一方向雾色函数（Directional Height Fog）；最终单次 ACES / AgX Filmic 色调映射，禁止过强 Bloom 与二次 Gamma。
 
-【验收标准】固定机位静帧与参考图在海天线高度、双月比例、左暖右冷色域及疏密分布上对齐；海天交界自然消融无色差接缝；缓慢运动状态下画面依旧舒缓不噪。</pre>
+【验收标准与禁止项】
+- 固定机位静帧与参考图在海天线高度、双月比例、左暖右冷色域及疏密分布上对齐；海天交界零色差断层；慢速漫游下远景平滑不闪。
+- 禁止：强镜面水影、全天空均匀铺云、等高正弦圆包浪、塑料高光月球。</pre>
+        </div>
+
+        <div class="prompt-pane" data-prompt-pane="style" role="tabpanel">
+          <p class="prompt-note">纯风格技术包：剥离白海与双月主体，可直接套用到异星雪原、盐湖、云海或纪念碑建筑场景。</p>
+          <pre class="prompt-content">【目标主体占位】[在此填入你的新环境主体与宽幅低机位构图]
+
+【可迁移风格生成技术包：克制明亮低饱和超现实 Look-Dev】
+1. 表面反射约束（High-Roughness Soft Fresnel）：大面积主导表面保持不透明哑光质感（Roughness 0.60–0.80），仅在掠射角吃柔和环境天光，严禁镜面 SSR 或油腻高光破坏静谧感。
+2. 暗部柔和托底（Wrap Diffuse）：主光与冷暖天光配合 Wrap Diffuse 让背光面停留在柔和低饱和灰紫/冷灰区间，杜绝死黑阴影。
+3. 局部密集 + 大片安静 + 远景过滤（Specular AA）：微观肌理仅点缀在近景局部受光斜坡，随视距通过法线过滤平滑衰减，绝不铺满均匀高频噪点。
+4. 天体/大体积哑光质地（Oren-Nayar）：焦点的宏观主体使用粉质岩尘漫反射与大块面明暗分层，杜绝光滑金属球或均匀程序麻点。
+5. 方向共享大气雾 + 电影柔调（Directional Height Fog + ACES Filmic）：地面与天穹共享左暖右冷方向雾色消除地平线硬切缝，单次 Filmic 色调映射收束明亮低饱和色域，禁用高强 Bloom。</pre>
+        </div>
+
+        <div class="prompt-pane" data-prompt-pane="engine" role="tabpanel">
+          <p class="prompt-note">面向 Godot 4 Forward+ / Unreal 5 图形程序员与技术美术（TA）的实时渲染技术栈清单。</p>
+          <pre class="prompt-content">目标引擎：Godot 4 Forward+ / Unreal Engine 5（线性 HDR 管线）
+
+【Water Shader Pass】
+- Displacement：3–5 组非正交方向 Gerstner / 低频 FFT 叠加，顶点阶段按 `smoothstep(near, far, cam_dist)` 过滤高频波幅，杜绝远景折面。
+- Shading：不透明材质，Albedo 基底 `#C7C0C5`，`Roughness` 基底 `0.65–0.75`（局部近景流痕遮罩降至 `0.45`），`Metallic = 0.0`，`Specular = 0.28`。采用 `Wrap Diffuse (0.4)` 混合灰紫暗坡 `#8A8799` 与暖灰亮面 `#D1CBD2`。
+- Reflections &amp; AA：仅采样低频天空 IBL / Sky Radiance 做柔和 Fresnel 掠射；显式关闭水面 `SSR`、`Planar Reflection` 与 `RT Reflections`；启用法线方差 / Roughness Limiter（`Specular Anti-Aliasing`）。
+
+【Sky Dome, Moons &amp; Fog Pass】
+- 抽取共享函数 `sample_horizon_fog(vec3 view_dir)`（左暖 `#D9CBDE` → 右冷 `#8A7EA9` + 近海玫瑰灰），供 Sky Shader 与 Water Fragment 共用，保证地平线 100% 无色差断层。
+- 双月：独立 Albedo 宏观盆地/暗平原遮罩 + 中尺度分叉脊纹法线，`Oren-Nayar` 漫反射（`Roughness &gt;= 0.92, Specular &lt;= 0.05`），底部叠加极窄天空散射 Rim 混合。
+- Post-Processing：所有自定义 Shader 输出线性 HDR，严禁内部重复 Gamma/Tonemap；最终 Composite 阶段单次 `ACES / AgX Filmic`，`Bloom` 设为极低或关闭。
+
+【ENGINE 底层边界（非美学项）】
+- 无需 `Hi-Z SSR`、`BVH / TLAS / BLAS` 或硬件光追反射；海面网格分块（Clipmap / CDLOD）仅服务帧率与内存预算。</pre>
+        </div>
+
+        <div class="prompt-pane" data-prompt-pane="t2i" role="tabpanel">
+          <p class="prompt-note">生图视觉转译版（T2I）：已将 Soft Fresnel / Wrap Diffuse / Oren-Nayar / Height Fog 等着色术语转译为生图模型可稳定响应的视觉语言。</p>
+          <pre class="prompt-content">Cinematic 2.33:1 ultrawide low-angle alien ocean environment concept art, horizon sitting at 44% height with no coastline, ships, or figures. Opaque matte milky-white ocean swells (#D1CBD2 lit crests, soft muted lavender-gray shadowed wave backs #8A8799) with broad gentle undulations, irregular gently curved wave ridges, and subtle short flowing streaks only on select foreground slopes—no mirror-like water reflections, no glossy sparkle noise, smoothly dissolving into distant mist. Two matte dusty rocky moons in the upper right sky (large moon around 55% x / 14% y, smaller moon at 64% x / 16% y, clear separation, radius ratio 2.16:1) showing broad irregular pale highlands, cool blue-gray shadowed plains, delicate bifurcated ridges, zero glossy specular shine, and only a whisper-thin lower atmospheric tint. Soft pastel watercolor-like sky transitioning smoothly from expansive warm pinkish-gray (#D9CBDE) on the left to cool muted periwinkle-violet (#8A7EA9) on the upper right, with localized soft-edged pink-violet clouds and a few faint pinpoint stars clustered only beside the smaller moon. Distant waves and sky share the exact same horizon haze so the seam disappears seamlessly, luminous low-saturation filmic grading. Avoid: mirror reflections on water, dark harsh wave troughs, uniform sine-wave ripples, shiny metallic spheres, clouds filling the whole sky, heavy bloom.</pre>
+        </div>
       </div>
     </section>
   </div>
 
   <footer class="sheet-footer">
     <span>ROYENHEART · IDEAS VISUAL ARCHIVE · PLATE 02</span>
-    <span>VISUAL DESIGN REFERENCE · BLUEPRINT EDITION</span>
+    <span>VISUAL &amp; TECH DESIGN REFERENCE · BLUEPRINT EDITION</span>
   </footer>
 </article>
 
@@ -361,13 +577,29 @@ tbody tr:nth-child(even) { background: var(--bg); }
       wrap.querySelectorAll('.plate-view').forEach(v => v.classList.toggle('active', v.id === btn.dataset.target));
     });
   });
-  function copyPrompt(btn) {
-    const el = document.getElementById('impl-prompt');
-    if (!el || !navigator.clipboard) return;
-    navigator.clipboard.writeText(el.textContent).then(() => {
-      btn.textContent = 'COPIED';
-      setTimeout(() => { btn.textContent = 'COPY'; }, 1400);
+  document.querySelectorAll('.prompt-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const box = btn.closest('.prompt-bp');
+      const id = btn.dataset.promptTab;
+      box.querySelectorAll('.prompt-tab').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+      box.querySelectorAll('.prompt-pane').forEach(p => p.classList.toggle('active', p.dataset.promptPane === id));
     });
+  });
+  function copyText(text, btn, idleLabel) {
+    if (!text || !navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'COPIED';
+      setTimeout(() => { btn.textContent = idleLabel; }, 1400);
+    });
+  }
+  function copyPrompt(btn) {
+    const box = btn.closest('.prompt-bp');
+    const el = (box && box.querySelector('.prompt-pane.active .prompt-content')) || document.getElementById('impl-prompt');
+    if (el) copyText(el.textContent, btn, 'COPY ACTIVE');
+  }
+  function copyInline(btn) {
+    const span = btn.previousElementSibling;
+    if (span) copyText(span.textContent.trim(), btn, 'COPY');
   }
 </script>
 </body>
